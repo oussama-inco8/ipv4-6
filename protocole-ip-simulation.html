@@ -1,0 +1,2820 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thème 1 : Le Protocole IP — IPv4, IPv6 et Enjeux de Transition</title>
+  <style>
+    /* =========================================================================
+       1. VARIABLES & RESET (100% AUTONOME - ZÉRO DÉPENDANCE EXTERNE)
+       ========================================================================= */
+    :root {
+      --bg-obsidian: #070b14;
+      --bg-panel: #0f172a;
+      --bg-panel-alt: #131d33;
+      --bg-input: #060a12;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #06b6d4;
+      --cyan-light: #67e8f9;
+      --cyan-bg: rgba(6, 182, 212, 0.14);
+      --emerald: #10b981;
+      --emerald-light: #6ee7b7;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --violet: #8b5cf6;
+      --violet-light: #c4b5fd;
+      --violet-bg: rgba(139, 92, 246, 0.15);
+      --amber: #f59e0b;
+      --amber-light: #fcd34d;
+      --rose: #f43f5e;
+      --rose-light: #fda4af;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-obsidian);
+      background-image:
+        linear-gradient(to right, rgba(30, 41, 59, 0.32) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.32) 1px, transparent 1px);
+      background-size: 40px 40px;
+      color: var(--text-main);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #050810; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    /* =========================================================================
+       2. LAYOUT & SIDEBAR NAVIGATION
+       ========================================================================= */
+    .sidebar {
+      width: 300px;
+      flex-shrink: 0;
+      background: rgba(10, 15, 28, 0.96);
+      border-right: 1px solid var(--border-subtle);
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 50;
+      transition: transform 0.3s ease;
+    }
+
+    body.zen-mode .sidebar {
+      display: none;
+    }
+
+    .sidebar-top {
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), #2563eb, var(--emerald));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan-light);
+      display: block;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .progress-box {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--emerald));
+      transition: width 0.35s ease;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      color: #cbd5e1;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(30, 41, 59, 0.65);
+    }
+
+    .nav-btn.active {
+      background: rgba(6, 182, 212, 0.14);
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #fff;
+    }
+
+    .step-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .nav-btn.active .step-badge {
+      background: var(--cyan);
+      color: #060b14;
+    }
+
+    .nav-title {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .nav-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(6, 10, 18, 0.85);
+    }
+
+    .nav-arrows {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* =========================================================================
+       3. MAIN CONTENT & NOC CONTROL BAR
+       ========================================================================= */
+    .main-wrapper {
+      flex: 1;
+      min-width: 0;
+      padding: 20px 28px 48px;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .mobile-header {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 16px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .noc-bar {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 10px 16px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .noc-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--emerald-bg);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--emerald-light);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.45; }
+      100% { transform: scale(0.95); opacity: 1; }
+    }
+
+    .timer-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .notes-drawer {
+      display: none;
+      background: rgba(20, 16, 42, 0.92);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 0 25px rgba(139, 92, 246, 0.18);
+    }
+
+    .notes-drawer.open {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    /* =========================================================================
+       4. REUSABLE UI COMPONENTS (CARDS, BUTTONS, GRIDS, INPUTS)
+       ========================================================================= */
+    .module-section {
+      display: none;
+    }
+
+    .module-section.active {
+      display: block;
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+    }
+
+    .card-cyan { border-color: rgba(6, 182, 212, 0.4); box-shadow: 0 0 26px -6px rgba(6, 182, 212, 0.22); }
+    .card-emerald { border-color: rgba(16, 185, 129, 0.4); box-shadow: 0 0 26px -6px rgba(16, 185, 129, 0.22); }
+    .card-violet { border-color: rgba(139, 92, 246, 0.45); box-shadow: 0 0 26px -6px rgba(139, 92, 246, 0.25); }
+
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--cyan-light);
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    h1.hero-title {
+      font-size: clamp(24px, 3.5vw, 38px);
+      font-weight: 800;
+      line-height: 1.2;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    h2.chapter-title {
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    h3.card-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+      max-width: 820px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: #1e293b;
+      color: #f8fafc;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #334155;
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-cyan {
+      background: var(--cyan);
+      color: #050a14;
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+    .btn-cyan:hover:not(:disabled) { background: #22d3ee; }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #050a14;
+      border-color: var(--emerald);
+      font-weight: 700;
+    }
+    .btn-emerald:hover:not(:disabled) { background: #34d399; }
+
+    .btn-violet {
+      background: var(--violet);
+      color: #fff;
+      border-color: var(--violet);
+      font-weight: 700;
+    }
+    .btn-violet:hover:not(:disabled) { background: #a78bfa; }
+
+    .btn-ghost-cyan {
+      background: var(--cyan-bg);
+      border-color: rgba(6, 182, 212, 0.4);
+      color: var(--cyan-light);
+    }
+    .btn-ghost-violet {
+      background: var(--violet-bg);
+      border-color: rgba(139, 92, 246, 0.4);
+      color: var(--violet-light);
+    }
+
+    .input-field {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      outline: none;
+    }
+    .input-field:focus {
+      border-color: var(--cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-cyan { background: var(--cyan-bg); color: var(--cyan-light); border: 1px solid rgba(6, 182, 212, 0.35); }
+    .badge-emerald { background: var(--emerald-bg); color: var(--emerald-light); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-violet { background: var(--violet-bg); color: var(--violet-light); border: 1px solid rgba(139, 92, 246, 0.35); }
+    .badge-amber { background: rgba(245, 158, 11, 0.15); color: var(--amber-light); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-rose { background: rgba(244, 63, 94, 0.15); color: var(--rose-light); border: 1px solid rgba(244, 63, 94, 0.35); }
+
+    .mono { font-family: var(--font-mono); }
+    .text-cyan { color: var(--cyan-light); }
+    .text-emerald { color: var(--emerald-light); }
+    .text-violet { color: var(--violet-light); }
+    .text-amber { color: var(--amber-light); }
+    .text-rose { color: var(--rose-light); }
+
+    .sub-box {
+      background: rgba(6, 10, 18, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    /* =========================================================================
+       5. SPECIFIC MODULE STYLES (BITS, HEADERS, TABLES, CANVAS, CLI)
+       ========================================================================= */
+    /* IPv4 Octet Bit Buttons */
+    .bit-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      margin-top: 10px;
+    }
+
+    .bit-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 2px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #94a3b8;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .bit-btn:hover { transform: scale(1.06); }
+    .bit-btn.on-net { background: var(--cyan); color: #050a14; font-weight: 800; border-color: var(--cyan); }
+    .bit-btn.on-host { background: var(--violet); color: #fff; font-weight: 800; border-color: var(--violet); }
+    .bit-weight { font-size: 9px; opacity: 0.75; }
+
+    /* Header Field Boxes */
+    .header-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-align: center;
+      margin-top: 12px;
+    }
+    .hdr-cell {
+      padding: 9px 6px;
+      border-radius: 8px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .hdr-cell:hover { border-color: #fff; transform: translateY(-1px); }
+    .hdr-removed { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: var(--rose-light); }
+    .hdr-kept-cyan { background: rgba(6, 182, 212, 0.16); border-color: rgba(6, 182, 212, 0.45); color: var(--cyan-light); }
+    .hdr-kept-emerald { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: var(--emerald-light); }
+    .hdr-new-violet { background: rgba(139, 92, 246, 0.18); border-color: rgba(139, 92, 246, 0.5); color: var(--violet-light); }
+    .span-2 { grid-column: span 2; }
+    .span-4 { grid-column: span 4; }
+
+    /* Data Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    th {
+      padding: 10px 12px;
+      border-bottom: 1px solid #334155;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    }
+    tr:hover td { background: rgba(30, 41, 59, 0.35); }
+
+    /* 32-Bit CIDR Ribbon */
+    .cidr-ribbon {
+      display: grid;
+      grid-template-columns: repeat(32, 1fr);
+      gap: 2px;
+      margin: 10px 0;
+    }
+    .cidr-bit {
+      height: 24px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .cidr-bit.net { background: var(--cyan); color: #050a14; }
+    .cidr-bit.host { background: var(--violet); color: #fff; }
+    .octet-gap { margin-right: 4px; }
+
+    /* VLSM Memory Bar */
+    .vlsm-bar {
+      width: 100%;
+      height: 36px;
+      background: #060a12;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      display: flex;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .vlsm-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: #050a14;
+      border-right: 1px solid rgba(5, 10, 20, 0.65);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    /* Transition Canvas & Tabs */
+    .mode-tab {
+      text-align: left;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .mode-tab:hover { background: rgba(30, 41, 59, 0.8); }
+    .mode-tab.active-cyan { border: 2px solid var(--cyan); background: rgba(6, 182, 212, 0.14); }
+    .mode-tab.active-violet { border: 2px solid var(--violet); background: rgba(139, 92, 246, 0.14); }
+    .mode-tab.active-emerald { border: 2px solid var(--emerald); background: rgba(16, 185, 129, 0.14); }
+
+    .canvas-container {
+      width: 100%;
+      height: 290px;
+      background: #050810;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+    }
+    canvas#transition-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* CLI Terminal */
+    .terminal-box {
+      background: #04070d;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .terminal-output {
+      height: 185px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-right: 6px;
+    }
+    .terminal-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid #1e293b;
+      padding-top: 10px;
+    }
+    .terminal-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+
+    /* Checklist & Quiz */
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px;
+      background: rgba(6, 10, 18, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .check-item:hover { border-color: var(--border-strong); }
+    .check-item input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--emerald); }
+
+    .quiz-option {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(6, 10, 18, 0.85);
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+      transition: all 0.15s ease;
+    }
+    .quiz-option:hover { border-color: var(--cyan); }
+    .quiz-option.correct { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #fff; font-weight: 600; }
+    .quiz-option.wrong { background: rgba(244, 63, 94, 0.18); border-color: var(--rose); color: var(--rose-light); }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      .mobile-header { display: flex; }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .main-wrapper { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Header -->
+  <div class="mobile-header">
+    <div>
+      <span class="brand-sub">Thème 1 • Réseaux</span>
+      <strong style="font-size:15px;">Protocole IP : IPv4 vs IPv6</strong>
+    </div>
+    <button id="mobile-toggle-btn" class="btn">☰ Menu</button>
+  </div>
+
+  <!-- Left Presentation Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">
+        <div class="brand-icon">IP</div>
+        <div>
+          <span class="brand-sub">Thème 1 • Sujet 1</span>
+          <div class="brand-title">IPv4, IPv6 & Transition</div>
+        </div>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-header">
+          <span style="color:var(--text-muted);">Progression Exposé</span>
+          <span id="progress-text" class="mono text-cyan" style="font-weight:700;">1 / 7</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width:14.28%;"></div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="nav-list">
+        <button class="nav-btn active" data-chapter="0">
+          <span class="step-badge">01</span>
+          <div>
+            <div class="nav-title">Introduction & Problématique</div>
+            <div class="nav-desc">Enjeux & échelle 2³² vs 2¹²⁸</div>
+          </div>
+        </button>
+
+        <button class="nav-btn" data-chapter="1">
+          <span class="step-badge">02</span>
+          <div>
+            <div class="nav-title">Structure IPv4 vs IPv6</div>
+            <div class="nav-desc">Bits, RFC 5952 & en-têtes</div>
+          </div>
+        </button>
+
+        <button class="nav-btn" data-chapter="2">
+          <span class="step-badge">03</span>
+          <div>
+            <div class="nav-title">Classes, CIDR & VLSM</div>
+            <div class="nav-desc">Calculateur & découpage dynamique</div>
+          </div>
+        </button>
+
+        <button class="nav-btn" data-chapter="3">
+          <span class="step-badge">04</span>
+          <div>
+            <div class="nav-title">Épuisement & Atouts IPv6</div>
+            <div class="nav-desc">Chronologie RIR, NAT & SLAAC</div>
+          </div>
+        </button>
+
+        <button class="nav-btn" data-chapter="4">
+          <span class="step-badge">05</span>
+          <div>
+            <div class="nav-title">Transition & Deep-Packet</div>
+            <div class="nav-desc">Dual-Stack, 6in4, NAT64 & CLI</div>
+          </div>
+        </button>
+
+        <button class="nav-btn" data-chapter="5">
+          <span class="step-badge">06</span>
+          <div>
+            <div class="nav-title">Impact Organisations</div>
+            <div class="nav-desc">Défis & audit de maturité IPv6</div>
+          </div>
+        </button>
+
+        <button class="nav-btn" data-chapter="6">
+          <span class="step-badge">07</span>
+          <div>
+            <div class="nav-title text-violet">Défi Soutenance & Jury</div>
+            <div class="nav-desc">5 questions pièges interactives</div>
+          </div>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="nav-arrows">
+        <button id="prev-chapter-btn" class="btn" style="flex:1;" disabled>← Précédent</button>
+        <button id="next-chapter-btn" class="btn btn-cyan" style="flex:1;">Suivant →</button>
+      </div>
+      <div style="text-align:center; font-size:11px; color:var(--text-dim);">
+        Navigation clavier : ← / →
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="main-wrapper">
+
+    <!-- NOC Top Presentation Bar -->
+    <div class="noc-bar">
+      <div class="noc-group">
+        <span class="live-pill"><span class="pulse-dot"></span> NOC LAB ACTIF</span>
+        <div class="timer-box">
+          <span style="color:var(--text-muted);">Chrono :</span>
+          <strong id="timer-display" style="color:#fff;">00:00</strong>
+          <button id="timer-start-btn" class="btn" style="padding:2px 8px; font-size:11px;">Démarrer</button>
+          <button id="timer-reset-btn" class="btn" style="padding:2px 8px; font-size:11px;">Reset</button>
+        </div>
+      </div>
+
+      <div class="noc-group">
+        <button id="toggle-notes-btn" class="btn btn-ghost-violet">📋 Notes de l'orateur</button>
+        <button id="toggle-zen-btn" class="btn btn-ghost-cyan">⛶ Mode Exposé</button>
+      </div>
+    </div>
+
+    <!-- Speaker Notes Drawer -->
+    <div id="notes-drawer" class="notes-drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="mono text-violet" style="font-size:12px; font-weight:700;">ARGUMENTS CLÉS POUR LA SOUTENANCE (CHAPITRE ACTIF)</span>
+        <button id="close-notes-btn" class="btn" style="padding:2px 8px;">Fermer ✕</button>
+      </div>
+      <p id="notes-text" style="font-size:13px; color:#e2e8f0; line-height:1.6;"></p>
+    </div>
+
+    <!-- =====================================================================
+         CHAPITRE 01 : INTRODUCTION & PROBLÉMATIQUE
+         ===================================================================== -->
+    <section id="chapter-0" class="module-section active">
+      <span class="section-tag">Thème 1 : L'adressage et les protocoles réseaux • Sujet 1</span>
+      <h1 class="hero-title">
+        Le protocole IP : <span class="text-cyan">adressage IPv4</span>, <span class="text-emerald">IPv6</span> et enjeux de transition
+      </h1>
+      <p class="subtitle">
+        Situé à la couche 3 (Réseau) du modèle OSI, le protocole <strong>IP (Internet Protocol)</strong> fournit l'adressage logique hiérarchique et l'acheminement des paquets entre réseaux hétérogènes à l'échelle planétaire.
+      </p>
+
+      <!-- Problématique Card -->
+      <div class="card card-violet">
+        <span class="badge badge-violet" style="margin-bottom:10px;">Problématique Centrale</span>
+        <h3 class="card-title" style="font-size:20px; margin-bottom:8px;">
+          « Pourquoi le passage à IPv6 est-il indispensable et quels défis pose-t-il aux organisations ? »
+        </h3>
+        <p style="font-size:14px; color:#cbd5e1;">
+          Conçu en 1981 pour un réseau expérimental, IPv4 est limité à 32 bits (~4,3 milliards d'adresses). L'explosion de l'Internet des Objets (IoT), de la 5G et du Cloud a saturé cet espace, rendant l'adoption d'IPv6 (128 bits) vitalement nécessaire malgré d'importants défis techniques, sécuritaires et financiers.
+        </p>
+      </div>
+
+      <!-- Scale Comparison 2^32 vs 2^128 -->
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px;">
+          <h3 class="card-title">Comparaison d'échelle : 32 bits (IPv4) vs 128 bits (IPv6)</h3>
+          <button id="replay-scale-btn" class="btn btn-ghost-cyan">↻ Relancer l'animation d'échelle</button>
+        </div>
+
+        <div class="grid-2">
+          <!-- IPv4 Box -->
+          <div class="sub-box" style="border-color:rgba(6,182,212,0.4);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              <span class="badge badge-cyan">IPv4 • RFC 791 (1981)</span>
+              <span class="mono text-cyan" style="font-size:12px;">2³² adresses</span>
+            </div>
+            <div id="ipv4-scale-num" class="mono text-cyan" style="font-size:24px; font-weight:800; margin-bottom:6px;">
+              4 294 967 296
+            </div>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
+              Environ <strong>4,3 milliards</strong> d'adresses théoriques (moins de 3,7 milliards réellement routables sur Internet).
+            </p>
+            <div style="height:10px; background:#1e293b; border-radius:999px; overflow:hidden; margin-bottom:8px;">
+              <div id="ipv4-bar" style="width:100%; height:100%; background:var(--cyan); transition:width 0.9s ease;"></div>
+            </div>
+            <div style="font-size:12px; color:var(--rose-light);">
+              Analogie : L'espace IPv4 entier tient dans le volume d'une <strong>balle de golf</strong> (~0,52 IP par humain).
+            </div>
+          </div>
+
+          <!-- IPv6 Box -->
+          <div class="sub-box" style="border-color:rgba(16,185,129,0.4);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              <span class="badge badge-emerald">IPv6 • RFC 8200 (2017)</span>
+              <span class="mono text-emerald" style="font-size:12px;">2¹²⁸ adresses</span>
+            </div>
+            <div class="mono text-emerald" style="font-size:16px; font-weight:800; margin-bottom:6px; word-break:break-all;">
+              340 282 366 920 938 463 463 374 607 431 768 211 456
+            </div>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
+              Soit <strong>340 sextillions</strong> (3,4 × 10³⁸) d'adresses — 79 milliards de milliards de milliards de fois IPv4.
+            </p>
+            <div style="height:10px; background:#1e293b; border-radius:999px; overflow:hidden; margin-bottom:8px;">
+              <div id="ipv6-bar" style="width:100%; height:100%; background:linear-gradient(90deg, var(--emerald), var(--violet)); transition:width 1.1s ease;"></div>
+            </div>
+            <div style="font-size:12px; color:var(--emerald-light);">
+              Analogie : Face à la balle de golf IPv4, IPv6 représente la taille du <strong>Soleil entier</strong> (~6,67 × 10¹⁷ IP / mm² sur Terre).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Timeline Slider 1981 - 2030 -->
+      <div class="card card-cyan">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+          <div>
+            <h3 class="card-title">Simulateur Chronologique : Épuisement IPv4 & Explosion IoT (1981 – 2030)</h3>
+            <p style="font-size:12px; color:var(--text-muted);">Déplacez le curseur temporel pour observer la saturation du stock IPv4 et le recours forcé au CGNAT.</p>
+          </div>
+          <div class="sub-box" style="padding:8px 14px;">
+            <span style="font-size:12px; color:var(--text-muted);">Année sélectionnée : </span>
+            <strong id="iot-year-label" class="mono text-cyan" style="font-size:18px;">2026</strong>
+          </div>
+        </div>
+
+        <input id="iot-year-slider" type="range" min="1981" max="2030" value="2026" style="margin:12px 0 18px;" />
+
+        <div class="grid-3">
+          <div class="sub-box" style="text-align:center;">
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Appareils connectés mondiaux</div>
+            <div id="iot-devices-val" class="mono" style="font-size:20px; font-weight:800; color:#fff;">25,4 Milliards</div>
+          </div>
+          <div class="sub-box" style="text-align:center;">
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Épuisement du stock IPv4 public</div>
+            <div id="iot-depletion-val" class="mono text-rose" style="font-size:20px; font-weight:800;">100 % (Épuisé)</div>
+          </div>
+          <div class="sub-box" style="text-align:center;">
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Alerte Architecture Réseau</div>
+            <div id="iot-alert-val" class="text-amber" style="font-size:13px; font-weight:700; margin-top:4px;">Saturation CGNAT critique — IPv6 indispensable</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPITRE 02 : STRUCTURE D'UNE ADRESSE IPv4 VS IPv6
+         ===================================================================== -->
+    <section id="chapter-1" class="module-section">
+      <span class="section-tag">Chapitre 02 • Architecture & Formatage</span>
+      <h2 class="chapter-title">Structure d'une adresse IPv4 vs IPv6</h2>
+      <p class="subtitle">
+        Explorez la structure binaire sur 32 bits d'IPv4, testez les règles canoniques de compression hexadécimale d'IPv6 (RFC 5952) et comparez l'anatomie de leurs en-têtes.
+      </p>
+
+      <!-- 1. Interactive 32-bit IPv4 Binary Editor -->
+      <div class="card card-cyan">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+          <div>
+            <h3 class="card-title">Éditeur Binaire Interactif IPv4 (32 bits = 4 octets)</h3>
+            <p style="font-size:12px; color:var(--text-muted);">Cliquez sur chaque bit (0 ou 1) pour recalculer instantanément l'adresse décimale, hexadécimale et sa classe.</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button class="btn ipv4-preset-btn" data-ip="192.168.1.1">192.168.1.1</button>
+            <button class="btn ipv4-preset-btn" data-ip="10.0.0.1">10.0.0.1</button>
+            <button class="btn ipv4-preset-btn" data-ip="172.16.254.1">172.16.254.1</button>
+          </div>
+        </div>
+
+        <div id="ipv4-octets-grid" class="grid-4"></div>
+
+        <div class="sub-box" style="margin-top:16px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+          <div>
+            <span style="font-size:12px; color:var(--text-muted);">Décimal pointé : </span>
+            <strong id="ipv4-dec-out" class="mono text-cyan" style="font-size:18px;">192.168.1.1</strong>
+          </div>
+          <div>
+            <span style="font-size:12px; color:var(--text-muted);">Hexadécimal : </span>
+            <strong id="ipv4-hex-out" class="mono text-violet" style="font-size:15px;">0xC0A80101</strong>
+          </div>
+          <div>
+            <span style="font-size:12px; color:var(--text-muted);">Classification : </span>
+            <span id="ipv4-class-out" class="badge badge-emerald">Classe C • Privée (RFC 1918)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Interactive IPv6 Compressor & Expander (RFC 5952) -->
+      <div class="card card-emerald">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+          <div>
+            <h3 class="card-title">Compresseur & Décompresseur IPv6 (128 bits • RFC 5952)</h3>
+            <p style="font-size:12px; color:var(--text-muted);">8 hextets de 16 bits en hexadécimal : suppression des zéros en tête et remplacement de la plus longue suite de zéros par « :: ».</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button class="btn ipv6-preset-btn" data-v6="2001:0db8:0000:0000:0000:ff00:0042:8329">Exemple Doc</button>
+            <button class="btn ipv6-preset-btn" data-v6="fe80:0000:0000:0000:0202:b3ff:fe1e:8329">Link-Local</button>
+            <button class="btn ipv6-preset-btn" data-v6="2001:db8:acad:1::10">Déjà compressée</button>
+          </div>
+        </div>
+
+        <input id="ipv6-raw-input" class="input-field" type="text" value="2001:0db8:0000:0000:0000:ff00:0042:8329" />
+        <div id="ipv6-validation-msg" style="display:none; color:var(--rose-light); font-size:12px; margin-top:8px;"></div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div class="sub-box">
+            <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">FORME ÉTENDUE COMPLÈTE (128 BITS)</div>
+            <div id="ipv6-expanded-out" class="mono" style="font-size:13px; word-break:break-all;">2001:0db8:0000:0000:0000:ff00:0042:8329</div>
+          </div>
+          <div class="sub-box" style="border-color:rgba(16,185,129,0.45);">
+            <div style="font-size:11px; color:var(--emerald-light); margin-bottom:4px;">FORME COMPRESSÉE CANONIQUE (RFC 5952)</div>
+            <div id="ipv6-compressed-out" class="mono text-emerald" style="font-size:16px; font-weight:800; word-break:break-all;">2001:db8::ff00:42:8329</div>
+          </div>
+        </div>
+
+        <!-- Hierarchical 48 / 16 / 64 Breakdown -->
+        <div class="grid-3" style="margin-top:14px;">
+          <div class="sub-box" style="border-left:3px solid var(--cyan);">
+            <div style="font-size:11px; color:var(--cyan-light); font-weight:700;">Préfixe Global ISP (/48)</div>
+            <div id="v6-part-prefix" class="mono" style="font-size:14px; margin-top:2px;">2001:0db8:0000</div>
+          </div>
+          <div class="sub-box" style="border-left:3px solid var(--amber);">
+            <div style="font-size:11px; color:var(--amber-light); font-weight:700;">Subnet ID Interne (/16)</div>
+            <div id="v6-part-subnet" class="mono" style="font-size:14px; margin-top:2px;">0000</div>
+          </div>
+          <div class="sub-box" style="border-left:3px solid var(--violet);">
+            <div style="font-size:11px; color:var(--violet-light); font-weight:700;">Interface ID Hôte (/64)</div>
+            <div id="v6-part-iid" class="mono" style="font-size:14px; margin-top:2px;">0000:ff00:0042:8329</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Interactive Header Comparison -->
+      <div class="card">
+        <h3 class="card-title">Comparaison Interactive des En-têtes IPv4 vs IPv6</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+          Cliquez sur un champ de l'en-tête pour afficher son rôle technique et comprendre pourquoi IPv6 est beaucoup plus rapide à router.
+        </p>
+
+        <div id="header-info-banner" class="sub-box" style="border-color:rgba(6,182,212,0.4); margin-bottom:16px; font-size:13px;">
+          <strong class="text-cyan">Astuce :</strong> Cliquez sur un bloc ci-dessous (ex: <em>Header Checksum</em>, <em>Fragmentation</em> ou <em>Flow Label</em>) pour inspecter son impact sur les routeurs.
+        </div>
+
+        <div class="grid-2">
+          <!-- IPv4 Header -->
+          <div class="sub-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong class="text-cyan" style="font-size:14px;">En-tête IPv4 (20 à 60 octets)</strong>
+              <span class="badge badge-rose">Taille Variable</span>
+            </div>
+            <div class="header-grid">
+              <div class="hdr-cell hdr-kept-cyan" data-info="Version (4 bits) : Indique la version du protocole (valeur binaire 0100 = 4).">Version (4)</div>
+              <div class="hdr-cell hdr-removed" data-info="IHL (Internet Header Length) : Supprimé en IPv6 car la taille de l'en-tête IPv6 est toujours fixe (40 octets).">IHL (4)</div>
+              <div class="hdr-cell hdr-kept-cyan" data-info="ToS / DSCP : Gestion de la qualité de service (QoS), renommé 'Traffic Class' dans IPv6.">ToS / DSCP</div>
+              <div class="hdr-cell hdr-kept-cyan" data-info="Total Length : Longueur totale (en-tête + données), remplacé par 'Payload Length' en IPv6.">Total Length</div>
+
+              <div class="hdr-cell hdr-removed span-2" data-info="Identification : Supprimé de l'en-tête principal IPv6. En IPv6, seuls les hôtes sources fragmentent (via Path MTU Discovery), jamais les routeurs.">Identification (Frag)</div>
+              <div class="hdr-cell hdr-removed" data-info="Flags : Supprimé de l'en-tête principal IPv6 (déplacé dans une en-tête d'extension optionnelle).">Flags</div>
+              <div class="hdr-cell hdr-removed" data-info="Fragment Offset : Supprimé de l'en-tête principal IPv6 pour accélérer le routage matériel.">Frag Offset</div>
+
+              <div class="hdr-cell hdr-kept-cyan" data-info="TTL (Time To Live) : Décrémenté à chaque routeur pour éviter les boucles. Renommé 'Hop Limit' dans IPv6.">TTL</div>
+              <div class="hdr-cell hdr-kept-cyan" data-info="Protocol : Identifie le protocole supérieur (TCP=6, UDP=17). Renommé 'Next Header' dans IPv6.">Protocol</div>
+              <div class="hdr-cell hdr-removed span-2" data-info="Header Checksum (SUPPRIMÉ EN IPv6) : En IPv4, chaque routeur devait recalculer cette somme de contrôle à chaque saut car le TTL changeait. Sa suppression en IPv6 soulage énormément le CPU des routeurs.">Header Checksum (Lent)</div>
+
+              <div class="hdr-cell hdr-kept-cyan span-4" data-info="Adresse IPv4 Source (32 bits / 4 octets).">Adresse IP Source (32 bits)</div>
+              <div class="hdr-cell hdr-kept-cyan span-4" data-info="Adresse IPv4 Destination (32 bits / 4 octets).">Adresse IP Destination (32 bits)</div>
+              <div class="hdr-cell hdr-removed span-4" data-info="Options IPv4 : Rendaient la longueur de l'en-tête variable (20 à 60 octets), ralentissant le traitement matériel.">Options & Bourrage (Variable)</div>
+            </div>
+          </div>
+
+          <!-- IPv6 Header -->
+          <div class="sub-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong class="text-emerald" style="font-size:14px;">En-tête IPv6 (40 octets fixes)</strong>
+              <span class="badge badge-emerald">Routage ASIC Rapide</span>
+            </div>
+            <div class="header-grid">
+              <div class="hdr-cell hdr-kept-emerald" data-info="Version (4 bits) : Valeur binaire 0110 = 6.">Version (6)</div>
+              <div class="hdr-cell hdr-kept-emerald" data-info="Traffic Class (8 bits) : Équivalent du champ DSCP/ECN pour la priorité QoS.">Traffic Class</div>
+              <div class="hdr-cell hdr-new-violet span-2" data-info="Flow Label (20 bits - NOUVEAU) : Permet d'identifier un flux temps réel (VoIP, streaming) pour un traitement prioritaire sans inspecter les ports TCP/UDP.">Flow Label (20 bits • QoS)</div>
+
+              <div class="hdr-cell hdr-kept-emerald span-2" data-info="Payload Length (16 bits) : Taille des données utiles suivant l'en-tête fixe de 40 octets (jusqu'à 65 535 octets, ou Jumbograms).">Payload Length (16 bits)</div>
+              <div class="hdr-cell hdr-kept-emerald" data-info="Next Header (8 bits) : Indique soit le protocole de transport (TCP/UDP), soit une en-tête d'extension chaînée (ex: IPsec, Routage).">Next Header</div>
+              <div class="hdr-cell hdr-kept-emerald" data-info="Hop Limit (8 bits) : Nombre maximal de sauts routeurs autorisés (équivalent du TTL IPv4).">Hop Limit</div>
+
+              <div class="hdr-cell hdr-kept-emerald span-4" style="padding:18px 6px;" data-info="Adresse IPv6 Source (128 bits / 16 octets) — 4 fois plus large qu'IPv4.">Adresse IP Source (128 bits / 16 octets)</div>
+              <div class="hdr-cell hdr-kept-emerald span-4" style="padding:18px 6px;" data-info="Adresse IPv6 Destination (128 bits / 16 octets) — 4 fois plus large qu'IPv4.">Adresse IP Destination (128 bits / 16 octets)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPITRE 03 : CLASSES & SOUS-RÉSEAUX (CIDR & VLSM)
+         ===================================================================== -->
+    <section id="chapter-2" class="module-section">
+      <span class="section-tag">Chapitre 03 • Découpage & Plan d'Adressage</span>
+      <h2 class="chapter-title">Classes historiques & Sous-réseaux (CIDR & VLSM)</h2>
+      <p class="subtitle">
+        Le découpage rigide par classes (A, B, C) a provoqué un gaspillage massif d'adresses. Le routage sans classe <strong>CIDR</strong> et les masques à longueur variable <strong>VLSM</strong> permettent d'allouer chaque sous-réseau au plus juste.
+      </p>
+
+      <!-- 1. Reference Table of Classes + RFC 1918 -->
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:10px;">Classes historiques IPv4 & Plages Privées RFC 1918</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Classe</th>
+                <th>1er Octet</th>
+                <th>Masque Défaut</th>
+                <th>Hôtes / Réseau</th>
+                <th>Plage Privée RFC 1918</th>
+                <th>Usage / Limite</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="text-cyan">Classe A</strong></td>
+                <td class="mono">1 – 126</td>
+                <td class="mono">255.0.0.0 (/8)</td>
+                <td class="mono text-emerald">16 777 214</td>
+                <td class="mono text-violet">10.0.0.0/8</td>
+                <td>Très grandes structures (énorme gaspillage)</td>
+              </tr>
+              <tr>
+                <td><strong class="text-cyan">Classe B</strong></td>
+                <td class="mono">128 – 191</td>
+                <td class="mono">255.255.0.0 (/16)</td>
+                <td class="mono text-emerald">65 534</td>
+                <td class="mono text-violet">172.16.0.0/12</td>
+                <td>Universités & grandes entreprises</td>
+              </tr>
+              <tr>
+                <td><strong class="text-cyan">Classe C</strong></td>
+                <td class="mono">192 – 223</td>
+                <td class="mono">255.255.255.0 (/24)</td>
+                <td class="mono text-amber">254</td>
+                <td class="mono text-violet">192.168.0.0/16</td>
+                <td>PME (souvent insuffisant sans CIDR)</td>
+              </tr>
+              <tr>
+                <td><strong class="text-amber">Classe D</strong></td>
+                <td class="mono">224 – 239</td>
+                <td class="mono">N/A</td>
+                <td class="mono">Multicast</td>
+                <td class="mono">—</td>
+                <td>Diffusion de groupe (IPTV, routage OSPF)</td>
+              </tr>
+              <tr>
+                <td><strong class="text-rose">Classe E</strong></td>
+                <td class="mono">240 – 255</td>
+                <td class="mono">N/A</td>
+                <td class="mono">Réservé</td>
+                <td class="mono">—</td>
+                <td>Expérimentation R&D (non routable)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. Interactive CIDR Subnet Calculator -->
+      <div class="card card-cyan">
+        <h3 class="card-title">Calculateur Interactif de Sous-réseaux CIDR</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">Saisissez une adresse IPv4 et ajustez le masque CIDR (/8 à /30) pour visualiser le découpage binaire en direct.</p>
+
+        <div class="grid-2" style="align-items:end;">
+          <div>
+            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Adresse IPv4 Hôte :</label>
+            <input id="cidr-ip-input" class="input-field" type="text" value="172.16.45.130" />
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px;">
+              <span style="color:var(--text-muted);">Préfixe CIDR :</span>
+              <strong id="cidr-mask-label" class="mono text-cyan">/26 (255.255.255.192)</strong>
+            </div>
+            <input id="cidr-prefix-slider" type="range" min="8" max="30" value="26" />
+          </div>
+        </div>
+
+        <div id="cidr-error-box" style="display:none; color:var(--rose-light); font-size:12px; margin-top:8px;"></div>
+
+        <!-- 32-bit Visualizer -->
+        <div class="sub-box" style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px;">
+            <span class="text-cyan"><strong>Bits Réseau (NetID) : <span id="cidr-net-bits">26</span></strong></span>
+            <span class="text-violet"><strong>Bits Hôte (HostID) : <span id="cidr-host-bits">6</span></strong></span>
+          </div>
+          <div id="cidr-ribbon-container" class="cidr-ribbon"></div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; font-family:var(--font-mono); color:var(--text-dim);">
+            <span>Octet 1</span><span>Octet 2</span><span>Octet 3</span><span>Octet 4</span>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-top:14px;">
+          <div class="sub-box">
+            <div style="font-size:11px; color:var(--text-muted);">Adresse Réseau</div>
+            <div id="cidr-res-net" class="mono text-cyan" style="font-size:16px; font-weight:800; margin-top:2px;">172.16.45.128</div>
+          </div>
+          <div class="sub-box">
+            <div style="font-size:11px; color:var(--text-muted);">Adresse Broadcast</div>
+            <div id="cidr-res-bcast" class="mono text-rose" style="font-size:16px; font-weight:800; margin-top:2px;">172.16.45.191</div>
+          </div>
+          <div class="sub-box">
+            <div style="font-size:11px; color:var(--text-muted);">Plage Hôtes Utilisables</div>
+            <div id="cidr-res-range" class="mono text-emerald" style="font-size:13px; font-weight:700; margin-top:4px;">.129 → .190</div>
+          </div>
+          <div class="sub-box">
+            <div style="font-size:11px; color:var(--text-muted);">Hôtes (2ⁿ-2) & Wildcard</div>
+            <div id="cidr-res-hosts" class="mono text-violet" style="font-size:14px; font-weight:800; margin-top:3px;">62 hôtes (0.0.0.63)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Interactive Visual VLSM Allocator -->
+      <div class="card card-violet">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+          <div>
+            <span class="badge badge-violet" style="margin-bottom:4px;">Algorithme VLSM</span>
+            <h3 class="card-title">Simulateur d'Allocation Dynamique VLSM sur 192.168.10.0/24</h3>
+            <p style="font-size:12px; color:var(--text-muted);">Ajoutez vos départements : l'algorithme trie par besoin décroissant et découpe le bloc de 256 IP sans gaspillage.</p>
+          </div>
+          <button id="vlsm-reset-btn" class="btn">Réinitialiser</button>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <input id="vlsm-name-input" class="input-field" style="flex:2; min-width:180px;" type="text" placeholder="Ex: Wi-Fi Invités" />
+          <input id="vlsm-hosts-input" class="input-field" style="flex:1; min-width:130px;" type="number" min="1" max="126" placeholder="Nb hôtes (ex: 14)" />
+          <button id="vlsm-add-btn" class="btn btn-violet">+ Allouer Sous-réseau</button>
+        </div>
+
+        <div id="vlsm-error-box" style="display:none; color:var(--rose-light); font-size:12px; margin-bottom:10px;"></div>
+
+        <div class="sub-box">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; font-size:12px;">
+            <span>Occupation du bloc <strong class="mono text-cyan">192.168.10.0/24</strong></span>
+            <strong id="vlsm-stats-label" class="mono text-emerald">Alloué : 116 / 256 IP</strong>
+          </div>
+          <div id="vlsm-bar" class="vlsm-bar"></div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; font-family:var(--font-mono); color:var(--text-dim);">
+            <span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Département</th>
+                <th>Besoin</th>
+                <th>Réseau / CIDR</th>
+                <th>Plage Utilisable</th>
+                <th>Broadcast</th>
+                <th>IP Gaspillées</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="vlsm-tbody" class="mono"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPITRE 04 : ÉPUISEMENT IPv4 & ATOUTS D'IPv6 (SLAAC)
+         ===================================================================== -->
+    <section id="chapter-3" class="module-section">
+      <span class="section-tag">Chapitre 04 • Pourquoi IPv6 est Indispensable</span>
+      <h2 class="chapter-title">Épuisement d'IPv4 & Atouts majeurs d'IPv6</h2>
+      <p class="subtitle">
+        Les palliatifs comme le NAT ont permis de gagner du temps, mais ils brisent la connectivité de bout en bout. IPv6 restaure la simplicité d'Internet et introduit l'autoconfiguration native <strong>SLAAC</strong>.
+      </p>
+
+      <!-- RIR Exhaustion Timeline -->
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:12px;">Chronologie de l'épuisement mondial des registres (IANA & RIR)</h3>
+        <div class="grid-3">
+          <div class="sub-box" style="border-top:3px solid var(--rose);">
+            <span class="badge badge-rose">Février 2011 • IANA</span>
+            <h4 style="font-size:14px; margin:8px 0 4px;">Épuisement du stock central</h4>
+            <p style="font-size:12px; color:var(--text-muted);">L'IANA attribue les 5 derniers blocs /8 aux registres régionaux (RIR).</p>
+          </div>
+          <div class="sub-box" style="border-top:3px solid var(--amber);">
+            <span class="badge badge-amber">2011 – 2019 • RIR Régionaux</span>
+            <h4 style="font-size:14px; margin:8px 0 4px;">APNIC, RIPE, LACNIC, ARIN</h4>
+            <p style="font-size:12px; color:var(--text-muted);">Épuisement successif en Asie (2011), Europe/RIPE (2019) et Amérique du Nord (2015).</p>
+          </div>
+          <div class="sub-box" style="border-top:3px solid var(--violet);">
+            <span class="badge badge-violet">2020+ • AFRINIC & Marché Noir/Gris</span>
+            <h4 style="font-size:14px; margin:8px 0 4px;">Pénurie totale & flambée des prix</h4>
+            <p style="font-size:12px; color:var(--text-muted);">AFRINIC entre en phase d'épuisement critique. Le prix d'une adresse IPv4 dépasse 45 $ sur le marché secondaire.</p>
+          </div>
+        </div>
+
+        <!-- NAT / CGNAT Bottlenecks -->
+        <div class="sub-box" style="margin-top:16px; border-color:rgba(244,63,94,0.35);">
+          <strong class="text-rose" style="font-size:14px;">Pourquoi le NAT / CGNAT (Carrier-Grade NAT) n'est pas une solution durable :</strong>
+          <ul style="margin:8px 0 0 18px; font-size:13px; color:#cbd5e1; line-height:1.6;">
+            <li><strong>Rupture du principe End-to-End :</strong> Impossible d'héberger facilement un service ou d'établir des connexions P2P directes (VoIP, jeux en ligne, IoT).</li>
+            <li><strong>Coût et complexité des tables d'état :</strong> Les opérateurs doivent maintenir des millions de translations d'état (NAT444) et journaliser chaque port pour des raisons légales.</li>
+            <li><strong>Absence de Broadcast en IPv6 :</strong> IPv6 remplace le Broadcast coûteux par du <em>Multicast</em> ciblé et de l'<em>Anycast</em> natif (CDN, DNS racine).</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive Step-by-Step SLAAC Animation -->
+      <div class="card card-emerald">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+          <div>
+            <span class="badge badge-emerald" style="margin-bottom:4px;">Plug & Play Réseau • RFC 4862</span>
+            <h3 class="card-title">Simulation Interactive : Autoconfiguration sans état (SLAAC)</h3>
+            <p style="font-size:12px; color:var(--text-muted);">Observez comment un hôte obtient automatiquement une adresse IPv6 globale sans serveur DHCP.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="slaac-prev-btn" class="btn">← Étape préc.</button>
+            <button id="slaac-next-btn" class="btn btn-emerald">Étape suivante →</button>
+          </div>
+        </div>
+
+        <!-- Visual Diagram -->
+        <div class="sub-box" style="padding:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px;">
+            <div style="text-align:center; width:130px;">
+              <div style="width:54px; height:54px; margin:0 auto 6px; border-radius:14px; background:var(--cyan-bg); border:2px solid var(--cyan); display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--cyan-light);">HÔTE</div>
+              <div class="mono" style="font-size:11px; color:var(--text-muted);">MAC: 00:1A:2B:3C:4D:5E</div>
+            </div>
+
+            <div style="flex:1; text-align:center;">
+              <div id="slaac-arrow-label" class="mono text-emerald" style="font-size:12px; font-weight:700; margin-bottom:6px;">
+                Étape 1/5 : Génération de l'adresse Link-Local (fe80::/64)
+              </div>
+              <div style="height:6px; background:#1e293b; border-radius:999px; overflow:hidden;">
+                <div id="slaac-progress-bar" style="width:20%; height:100%; background:linear-gradient(90deg, var(--cyan), var(--emerald)); transition:width 0.3s ease;"></div>
+              </div>
+              <div id="slaac-packet-pill" class="badge badge-cyan" style="margin-top:8px;">
+                fe80::21a:2bff:fe3c:4d5e
+              </div>
+            </div>
+
+            <div style="text-align:center; width:130px;">
+              <div style="width:54px; height:54px; margin:0 auto 6px; border-radius:14px; background:var(--violet-bg); border:2px solid var(--violet); display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--violet-light);">ROUTEUR</div>
+              <div class="mono" style="font-size:11px; color:var(--text-muted);">Préfixe: 2001:db8:1::/64</div>
+            </div>
+          </div>
+
+          <div id="slaac-explanation" style="background:rgba(15,23,42,0.9); border:1px solid #334155; border-radius:10px; padding:12px; font-size:13px; color:#e2e8f0;">
+            <strong>1. Adresse Link-Local automatique :</strong> Dès le branchement du câble, l'interface génère une adresse locale <code class="text-cyan">fe80::21a:2bff:fe3c:4d5e</code> valide uniquement sur le lien local.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPITRE 05 : MÉCANISMES DE TRANSITION & DEEP-PACKET INSPECTOR
+         ===================================================================== -->
+    <section id="chapter-4" class="module-section">
+      <span class="section-tag">Chapitre 05 • Coexistence & Ingénierie</span>
+      <h2 class="chapter-title">Mécanismes de Transition IPv4 → IPv6</h2>
+      <p class="subtitle">
+        IPv6 n'étant pas rétrocompatible avec IPv4, la transition s'appuie sur trois architectures. Sélectionnez un mode et lancez un paquet pour inspecter les en-têtes en direct.
+      </p>
+
+      <!-- 3 Mode Selector Cards -->
+      <div class="grid-3" style="margin-bottom:18px;">
+        <button class="mode-tab active-cyan" data-mode="dualstack">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong>1. Dual-Stack (Double Pile)</strong>
+            <span class="badge badge-cyan">Standard</span>
+          </div>
+          <p style="font-size:12px; color:var(--text-muted);">IPv4 et IPv6 tournent en parallèle sur tous les équipements et routeurs.</p>
+        </button>
+
+        <button class="mode-tab" data-mode="tunneling">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong>2. Tunneling 6in4</strong>
+            <span class="badge badge-violet">Encapsulation</span>
+          </div>
+          <p style="font-size:12px; color:var(--text-muted);">Encapsule un paquet IPv6 dans un en-tête IPv4 (Protocole 41) à travers un cœur IPv4.</p>
+        </button>
+
+        <button class="mode-tab" data-mode="nat64">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong>3. NAT64 / DNS64</strong>
+            <span class="badge badge-emerald">Traduction</span>
+          </div>
+          <p style="font-size:12px; color:var(--text-muted);">Permet à un client IPv6-only de communiquer avec un serveur hébergé en IPv4-only.</p>
+        </button>
+      </div>
+
+      <!-- Canvas Simulator + Wireshark Deep-Packet Inspector -->
+      <div class="card card-violet">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+          <div>
+            <h3 id="sim-header-title" class="card-title">Simulation : Architecture Dual-Stack</h3>
+            <p id="sim-header-sub" style="font-size:12px; color:var(--text-muted);">Cliquez sur un bouton d'envoi pour animer le transit de bout en bout.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="send-pkt-v6-btn" class="btn btn-emerald">▶ Envoyer Paquet IPv6</button>
+            <button id="send-pkt-v4-btn" class="btn btn-cyan">▶ Envoyer Paquet IPv4</button>
+          </div>
+        </div>
+
+        <div class="canvas-container">
+          <canvas id="transition-canvas"></canvas>
+        </div>
+
+        <!-- Wireshark Live Frame Inspector -->
+        <div class="sub-box" style="margin-top:14px;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <span class="mono text-emerald" style="font-size:12px; font-weight:700;">● INSPECTEUR DEEP-PACKET (WIRESHARK LIVE FRAME)</span>
+            <span id="ws-ethertype-badge" class="badge badge-cyan">EtherType: 0x86DD (IPv6)</span>
+          </div>
+          <pre id="ws-frame-dump" class="mono" style="font-size:12px; color:#cbd5e1; white-space:pre-wrap; line-height:1.5;">Prêt : Lancez un paquet ci-dessus pour inspecter les en-têtes Ethernet, IPv4 et IPv6 en temps réel.</pre>
+        </div>
+      </div>
+
+      <!-- Interactive Cisco IOS / Linux CLI Simulator -->
+      <div class="card card-cyan">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+          <div>
+            <span class="badge badge-cyan" style="margin-bottom:4px;">CLI Lab • Cisco IOS / Linux</span>
+            <h3 class="card-title">Simulateur de Commandes Routeur & Diagnostic IPv6</h3>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button class="btn cli-quick-btn" data-cmd="show ipv6 interface brief">show ipv6 interface brief</button>
+            <button class="btn cli-quick-btn" data-cmd="show tunnel 0">show tunnel 0</button>
+            <button class="btn cli-quick-btn" data-cmd="show ipv6 route">show ipv6 route</button>
+            <button class="btn cli-quick-btn" data-cmd="ping 2001:db8::2">ping 2001:db8::2</button>
+            <button class="btn cli-quick-btn" data-cmd="clear">clear</button>
+          </div>
+        </div>
+
+        <div class="terminal-box">
+          <div id="cli-history" class="terminal-output">
+            <div class="text-emerald">Cisco IOS Software [Everest], C2900-UNIVERSALK9-M, Version 16.9(4)</div>
+            <div style="color:var(--text-muted);">Cliquez sur une commande rapide ci-dessus ou saisissez-la ci-dessous :</div>
+          </div>
+          <div class="terminal-input-row">
+            <span class="text-cyan" style="font-weight:700;">Router-NOC#</span>
+            <input id="cli-cmd-input" class="terminal-input" type="text" placeholder="Entrez une commande (ex: show ipv6 route)..." />
+            <button id="cli-exec-btn" class="btn btn-ghost-cyan" style="padding:4px 10px;">Exécuter</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPITRE 06 : IMPACT SUR LES ORGANISATIONS & AUDIT DE MATURITÉ
+         ===================================================================== -->
+    <section id="chapter-5" class="module-section">
+      <span class="section-tag">Chapitre 06 • Réponse à la Problématique</span>
+      <h2 class="chapter-title">Impact sur les Organisations & Défis de Migration</h2>
+      <p class="subtitle">
+        Pourquoi les entreprises peinent-elles encore à finaliser leur migration ? L'enjeu dépasse le simple protocole réseau et touche l'ensemble du système d'information.
+      </p>
+
+      <!-- 4 Pillars Grid -->
+      <div class="grid-2">
+        <div class="card" style="border-left:4px solid var(--cyan); margin-bottom:0;">
+          <span class="badge badge-cyan" style="margin-bottom:8px;">1. Infrastructure & Routage</span>
+          <h3 class="card-title">Matériel Legacy & Applications Codées en Dur</h3>
+          <ul style="margin:8px 0 0 18px; font-size:13px; color:#cbd5e1; line-height:1.6;">
+            <li>Équipements anciens routant IPv6 en logiciel (chute de débit) au lieu du matériel (ASIC).</li>
+            <li>Bases de données métiers limitées à <code class="text-cyan">VARCHAR(15)</code> (taille max d'une IPv4) au lieu de 39 caractères pour IPv6.</li>
+            <li>Adaptation des outils de supervision SNMP, IPAM et journaux SIEM.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="border-left:4px solid var(--rose); margin-bottom:0;">
+          <span class="badge badge-rose" style="margin-bottom:8px;">2. Cybersécurité & Pare-feu</span>
+          <h3 class="card-title">Risque « Shadow IPv6 » & Attaques NDP</h3>
+          <ul style="margin:8px 0 0 18px; font-size:13px; color:#cbd5e1; line-height:1.6;">
+            <li><strong>Parité Firewall :</strong> IPv6 est actif par défaut sur Windows/Linux ; un pare-feu filtrant uniquement IPv4 crée une brèche ouverte.</li>
+            <li><strong>Sécurité NDP :</strong> Protection contre l'usurpation de routeurs (Rogue RA) via <em>RA-Guard</em> et filtrage ICMPv6.</li>
+            <li>Disparition du NAT : chaque machine publique exige un pare-feu <em>Stateful</em> rigoureux.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="border-left:4px solid var(--amber); margin-bottom:0;">
+          <span class="badge badge-amber" style="margin-bottom:8px;">3. Coûts & Arbitrage Économique</span>
+          <h3 class="card-title">Investissement CAPEX vs Coût de l'Inaction</h3>
+          <ul style="margin:8px 0 0 18px; font-size:13px; color:#cbd5e1; line-height:1.6;">
+            <li>Coût de renouvellement des équipements incompatibles et double exploitation temporaire (Dual-Stack).</li>
+            <li>Coût croissant de l'inaction : achat de blocs IPv4 (~45 $/IP) et dégradation des performances sur les réseaux mobiles 5G IPv6-only.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="border-left:4px solid var(--violet); margin-bottom:0;">
+          <span class="badge badge-violet" style="margin-bottom:8px;">4. Compétences & Gouvernance</span>
+          <h3 class="card-title">Formation des Équipes & Conduite du Changement</h3>
+          <ul style="margin:8px 0 0 18px; font-size:13px; color:#cbd5e1; line-height:1.6;">
+            <li>Maîtrise de l'adressage hexadécimal sur 128 bits et des nouveaux plans hiérarchiques (/48 site, /64 VLAN).</li>
+            <li>Sensibilisation des développeurs, administrateurs systèmes et analystes SOC.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive Organization IPv6 Readiness Audit Checklist -->
+      <div class="card card-emerald" style="margin-top:22px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+          <div>
+            <h3 class="card-title">Audit Interactif de Maturité IPv6 d'une Organisation</h3>
+            <p style="font-size:12px; color:var(--text-muted);">Cochez les jalons accomplis pour calculer le score de maturité et la recommandation stratégique.</p>
+          </div>
+          <div class="sub-box" style="padding:8px 16px;">
+            <span style="font-size:12px; color:var(--text-muted);">Indice de Maturité : </span>
+            <strong id="maturity-score-val" class="mono text-emerald" style="font-size:20px;">40 %</strong>
+          </div>
+        </div>
+
+        <div class="grid-2" id="audit-checklist">
+          <label class="check-item">
+            <input type="checkbox" class="audit-chk" checked />
+            <div>
+              <strong style="font-size:13px;">1. Allocation d'un préfixe IPv6 (/48 ou /56)</strong>
+              <div style="font-size:12px; color:var(--text-muted);">Obtention d'un bloc PI/PA auprès du RIR ou de l'opérateur.</div>
+            </div>
+          </label>
+
+          <label class="check-item">
+            <input type="checkbox" class="audit-chk" checked />
+            <div>
+              <strong style="font-size:13px;">2. Plan d'adressage hiérarchique & IPAM</strong>
+              <div style="font-size:12px; color:var(--text-muted);">Structuration des sous-réseaux /64 par VLAN et documentation.</div>
+            </div>
+          </label>
+
+          <label class="check-item">
+            <input type="checkbox" class="audit-chk" />
+            <div>
+              <strong style="font-size:13px;">3. Parité des règles Pare-feu & RA-Guard</strong>
+              <div style="font-size:12px; color:var(--text-muted);">Sécurisation du périmètre et du protocole NDP sur les switchs.</div>
+            </div>
+          </label>
+
+          <label class="check-item">
+            <input type="checkbox" class="audit-chk" />
+            <div>
+              <strong style="font-size:13px;">4. Déploiement Dual-Stack & DNS (AAAA)</strong>
+              <div style="font-size:12px; color:var(--text-muted);">Activation du routage BGP/OSPFv3 et publication des services Web.</div>
+            </div>
+          </label>
+
+          <label class="check-item">
+            <input type="checkbox" class="audit-chk" />
+            <div>
+              <strong style="font-size:13px;">5. Bascule finale IPv6-Only + NAT64/DNS64</strong>
+              <div style="font-size:12px; color:var(--text-muted);">Simplification opérationnelle par extinction progressive d'IPv4 interne.</div>
+            </div>
+          </label>
+        </div>
+
+        <div id="maturity-recommendation" class="sub-box" style="margin-top:14px; border-color:rgba(245,158,11,0.45); font-size:13px; color:var(--amber-light);">
+          <strong>Recommandation (40 %) :</strong> Phase préparatoire validée. Priorité immédiate : mettre à niveau les politiques de sécurité des pare-feu et activer RA-Guard avant toute mise en production Dual-Stack.
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPITRE 07 : DÉFI SOUTENANCE & QUESTIONS PIÈGES DU JURY
+         ===================================================================== -->
+    <section id="chapter-6" class="module-section">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px;">
+        <div>
+          <span class="section-tag">Chapitre 07 • Préparation à l'Oral</span>
+          <h2 class="chapter-title">Défi Soutenance & Questions Pièges du Jury</h2>
+          <p class="subtitle" style="margin-bottom:0;">
+            Testez vos réflexes sur les 5 questions techniques les plus posées par les jurys réseau lors d'une soutenance IPv4/IPv6.
+          </p>
+        </div>
+        <div class="card card-violet" style="margin-bottom:0; padding:12px 20px; text-align:center;">
+          <div style="font-size:11px; color:var(--text-muted);">Score Soutenance</div>
+          <div id="jury-score-text" class="mono text-violet" style="font-size:22px; font-weight:800;">0 / 5</div>
+        </div>
+      </div>
+
+      <div id="jury-quiz-list"></div>
+    </section>
+
+  </main>
+
+  <!-- =======================================================================
+       JAVASCRIPT 100% AUTONOME, ROBUSTE & VÉRIFIÉ (DOMContentLoaded)
+       ======================================================================= -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         A. NAVIGATION ENTRE LES 7 CHAPITRES & NOTES DE L'ORATEUR
+         ----------------------------------------------------------------------- */
+      var currentChapter = 0;
+      var totalChapters = 7;
+
+      var speakerNotes = [
+        "<strong>Accroche :</strong> Rappelez qu'IPv4 (1981) n'offre que 4,3 milliards d'adresses face à plus de 25 milliards d'objets connectés. IPv6 est indispensable pour restaurer la connectivité directe de bout en bout sans NAT.",
+        "<strong>Démonstration :</strong> Manipulez les bits IPv4 et montrez la compression IPv6 (RFC 5952). Insistez sur l'en-tête IPv6 fixe de 40 octets : la suppression du Checksum et de la fragmentation routeur accélère fortement le routage matériel.",
+        "<strong>Point technique :</strong> Expliquez pourquoi les classes A, B, C gaspillent des millions d'IP. Utilisez le simulateur VLSM pour montrer comment découper un bloc /24 selon les besoins exacts de chaque service.",
+        "<strong>Argument clé :</strong> L'IANA (2011) et le RIPE (2019) ont épuisé leurs stocks. Le CGNAT casse les flux temps réel et coûte cher. Montrez ensuite les 5 étapes de SLAAC qui permettent à un hôte de s'autoconfigurer sans serveur DHCP.",
+        "<strong>Cœur d'ingénierie :</strong> IPv6 n'étant pas rétrocompatible avec IPv4, démontrez les 3 mécanismes (Dual-Stack, Tunnel 6in4, NAT64) avec l'inspecteur Wireshark et exécutez une commande dans le terminal Cisco IOS.",
+        "<strong>Réponse à la problématique :</strong> Les freins des entreprises sont humains (formation), applicatifs (bases de données limitées à 15 caractères) et sécuritaires (risque Shadow IPv6 si les pare-feu ne sont pas mis à parité).",
+        "<strong>Clôture orale :</strong> Utilisez ce quiz interactif pour conclure votre soutenance et anticiper les questions pièges du jury."
+      ];
+
+      function goToChapter(index) {
+        if (index < 0 || index >= totalChapters) return;
+        currentChapter = index;
+
+        var sections = document.querySelectorAll('.module-section');
+        for (var i = 0; i < sections.length; i++) {
+          if (i === index) {
+            sections[i].classList.add('active');
+          } else {
+            sections[i].classList.remove('active');
+          }
+        }
+
+        var navBtns = document.querySelectorAll('.nav-btn');
+        for (var j = 0; j < navBtns.length; j++) {
+          if (j === index) {
+            navBtns[j].classList.add('active');
+          } else {
+            navBtns[j].classList.remove('active');
+          }
+        }
+
+        var pct = ((index + 1) / totalChapters) * 100;
+        var progressFill = document.getElementById('progress-fill');
+        var progressText = document.getElementById('progress-text');
+        if (progressFill) progressFill.style.width = pct + '%';
+        if (progressText) progressText.textContent = (index + 1) + ' / ' + totalChapters;
+
+        var notesText = document.getElementById('notes-text');
+        if (notesText) notesText.innerHTML = speakerNotes[index] || '';
+
+        var prevBtn = document.getElementById('prev-chapter-btn');
+        var nextBtn = document.getElementById('next-chapter-btn');
+        if (prevBtn) prevBtn.disabled = (index === 0);
+        if (nextBtn) nextBtn.textContent = (index === totalChapters - 1) ? 'Recommencer ↺' : 'Suivant →';
+
+        var sidebar = document.getElementById('sidebar');
+        if (sidebar) sidebar.classList.remove('open');
+
+        if (index === 4) {
+          setTimeout(resizeTransitionCanvas, 40);
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      var navButtons = document.querySelectorAll('.nav-btn');
+      for (var n = 0; n < navButtons.length; n++) {
+        navButtons[n].addEventListener('click', function () {
+          var ch = parseInt(this.getAttribute('data-chapter'), 10);
+          goToChapter(ch);
+        });
+      }
+
+      var prevChapBtn = document.getElementById('prev-chapter-btn');
+      var nextChapBtn = document.getElementById('next-chapter-btn');
+      if (prevChapBtn) {
+        prevChapBtn.addEventListener('click', function () {
+          if (currentChapter > 0) goToChapter(currentChapter - 1);
+        });
+      }
+      if (nextChapBtn) {
+        nextChapBtn.addEventListener('click', function () {
+          if (currentChapter < totalChapters - 1) {
+            goToChapter(currentChapter + 1);
+          } else {
+            goToChapter(0);
+          }
+        });
+      }
+
+      var mobileToggle = document.getElementById('mobile-toggle-btn');
+      if (mobileToggle) {
+        mobileToggle.addEventListener('click', function () {
+          var sb = document.getElementById('sidebar');
+          if (sb) sb.classList.toggle('open');
+        });
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (e.key === 'ArrowRight' && currentChapter < totalChapters - 1) goToChapter(currentChapter + 1);
+        if (e.key === 'ArrowLeft' && currentChapter > 0) goToChapter(currentChapter - 1);
+      });
+
+      /* -----------------------------------------------------------------------
+         B. BARRE NOC : CHRONOMÈTRE, MODE EXPOSÉ & NOTES DE L'ORATEUR
+         ----------------------------------------------------------------------- */
+      var timerSec = 0;
+      var timerId = null;
+      var timerDisplay = document.getElementById('timer-display');
+      var timerStartBtn = document.getElementById('timer-start-btn');
+      var timerResetBtn = document.getElementById('timer-reset-btn');
+
+      function formatTime(sec) {
+        var m = String(Math.floor(sec / 60)).padStart(2, '0');
+        var s = String(sec % 60).padStart(2, '0');
+        return m + ':' + s;
+      }
+
+      if (timerStartBtn) {
+        timerStartBtn.addEventListener('click', function () {
+          if (timerId) {
+            clearInterval(timerId);
+            timerId = null;
+            timerStartBtn.textContent = 'Reprendre';
+          } else {
+            timerStartBtn.textContent = 'Pause';
+            timerId = setInterval(function () {
+              timerSec++;
+              if (timerDisplay) timerDisplay.textContent = formatTime(timerSec);
+            }, 1000);
+          }
+        });
+      }
+
+      if (timerResetBtn) {
+        timerResetBtn.addEventListener('click', function () {
+          if (timerId) {
+            clearInterval(timerId);
+            timerId = null;
+          }
+          timerSec = 0;
+          if (timerDisplay) timerDisplay.textContent = '00:00';
+          if (timerStartBtn) timerStartBtn.textContent = 'Démarrer';
+        });
+      }
+
+      var notesDrawer = document.getElementById('notes-drawer');
+      var toggleNotesBtn = document.getElementById('toggle-notes-btn');
+      var closeNotesBtn = document.getElementById('close-notes-btn');
+      if (toggleNotesBtn && notesDrawer) {
+        toggleNotesBtn.addEventListener('click', function () {
+          notesDrawer.classList.toggle('open');
+        });
+      }
+      if (closeNotesBtn && notesDrawer) {
+        closeNotesBtn.addEventListener('click', function () {
+          notesDrawer.classList.remove('open');
+        });
+      }
+
+      var toggleZenBtn = document.getElementById('toggle-zen-btn');
+      if (toggleZenBtn) {
+        toggleZenBtn.addEventListener('click', function () {
+          document.body.classList.toggle('zen-mode');
+          var isZen = document.body.classList.contains('zen-mode');
+          toggleZenBtn.textContent = isZen ? '☰ Afficher Menu' : '⛶ Mode Exposé';
+          if (currentChapter === 4) setTimeout(resizeTransitionCanvas, 50);
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         C. CHAPITRE 01 : ÉCHELLE & CHRONOLOGIE IOT (1981 - 2030)
+         ----------------------------------------------------------------------- */
+      var replayScaleBtn = document.getElementById('replay-scale-btn');
+      if (replayScaleBtn) {
+        replayScaleBtn.addEventListener('click', function () {
+          var b4 = document.getElementById('ipv4-bar');
+          var b6 = document.getElementById('ipv6-bar');
+          var num4 = document.getElementById('ipv4-scale-num');
+          if (b4 && b6) {
+            b4.style.width = '4%';
+            b6.style.width = '4%';
+            setTimeout(function () {
+              b4.style.width = '100%';
+              b6.style.width = '100%';
+            }, 80);
+          }
+          if (num4) {
+            var count = 0;
+            var target = 4294967296;
+            var step = Math.floor(target / 25);
+            var anim = setInterval(function () {
+              count += step;
+              if (count >= target) {
+                count = target;
+                clearInterval(anim);
+              }
+              num4.textContent = count.toLocaleString('fr-FR');
+            }, 25);
+          }
+        });
+      }
+
+      var iotSlider = document.getElementById('iot-year-slider');
+      function updateIotTimeline(yearVal) {
+        var y = parseInt(yearVal, 10);
+        var yearLbl = document.getElementById('iot-year-label');
+        var devLbl = document.getElementById('iot-devices-val');
+        var depLbl = document.getElementById('iot-depletion-val');
+        var alertLbl = document.getElementById('iot-alert-val');
+
+        if (yearLbl) yearLbl.textContent = y;
+        var devices = +(0.02 * Math.exp(0.159 * (y - 1981))).toFixed(1);
+        if (y === 1981) devices = 0.001;
+        if (devLbl) {
+          devLbl.textContent = devices < 1
+            ? Math.round(devices * 1000) + ' Millions'
+            : devices.toLocaleString('fr-FR') + ' Milliards';
+        }
+
+        var depletion = Math.min(100, Math.round(((y - 1981) / (2019 - 1981)) * 100));
+        if (y < 1981) depletion = 0;
+
+        if (depLbl && alertLbl) {
+          if (y < 2011) {
+            depLbl.textContent = depletion + ' % (Disponible)';
+            depLbl.className = 'mono text-emerald';
+            alertLbl.textContent = 'Stock IPv4 public suffisant';
+            alertLbl.className = 'text-emerald';
+          } else if (y <= 2019) {
+            depLbl.textContent = depletion + ' % (Épuisement RIR)';
+            depLbl.className = 'mono text-amber';
+            alertLbl.textContent = 'Épuisement IANA (2011) puis RIPE (2019)';
+            alertLbl.className = 'text-amber';
+          } else {
+            depLbl.textContent = '100 % (Stock Épuisé)';
+            depLbl.className = 'mono text-rose';
+            alertLbl.textContent = 'Saturation CGNAT critique — IPv6 indispensable';
+            alertLbl.className = 'text-rose';
+          }
+        }
+      }
+
+      if (iotSlider) {
+        iotSlider.addEventListener('input', function () {
+          updateIotTimeline(this.value);
+        });
+        updateIotTimeline(iotSlider.value);
+      }
+
+      /* -----------------------------------------------------------------------
+         D. CHAPITRE 02 : ÉDITEUR BINAIRE IPv4, COMPRESSEUR IPv6 & EN-TÊTES
+         ----------------------------------------------------------------------- */
+      var octets = [192, 168, 1, 1];
+
+      function classifyIPv4(oct) {
+        var first = oct[0];
+        var second = oct[1];
+        var cls = 'Classe A';
+        if (first >= 128 && first <= 191) cls = 'Classe B';
+        else if (first >= 192 && first <= 223) cls = 'Classe C';
+        else if (first >= 224 && first <= 239) cls = 'Classe D (Multicast)';
+        else if (first >= 240) cls = 'Classe E (Réservée)';
+
+        var isPrivate = (first === 10) ||
+                        (first === 172 && second >= 16 && second <= 31) ||
+                        (first === 192 && second === 168);
+        var isLoopback = (first === 127);
+
+        if (isLoopback) return cls + ' • Loopback (127.0.0.0/8)';
+        if (isPrivate) return cls + ' • Privée (RFC 1918)';
+        return cls + ' • Publique Routable';
+      }
+
+      function renderIPv4Editor() {
+        var container = document.getElementById('ipv4-octets-grid');
+        if (!container) return;
+        container.innerHTML = '';
+
+        for (var i = 0; i < 4; i++) {
+          var val = octets[i];
+          var bin = val.toString(2).padStart(8, '0');
+          var isNet = i < 3;
+
+          var box = document.createElement('div');
+          box.className = 'sub-box';
+          box.style.borderColor = isNet ? 'rgba(6,182,212,0.35)' : 'rgba(139,92,246,0.35)';
+
+          var topRow = document.createElement('div');
+          topRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center;';
+          topRow.innerHTML = '<span class="mono" style="font-size:11px; color:var(--text-muted);">Octet ' + (i + 1) + '</span>' +
+                             '<strong class="mono" style="font-size:16px; color:#fff;">' + val + '</strong>';
+          box.appendChild(topRow);
+
+          var bitGrid = document.createElement('div');
+          bitGrid.className = 'bit-grid';
+
+          for (var b = 0; b < 8; b++) {
+            var bitVal = bin[b];
+            var weight = Math.pow(2, 7 - b);
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'bit-btn' + (bitVal === '1' ? (isNet ? ' on-net' : ' on-host') : '');
+            btn.setAttribute('data-oct', i);
+            btn.setAttribute('data-bit', b);
+            btn.innerHTML = '<span>' + bitVal + '</span><span class="bit-weight">' + weight + '</span>';
+            btn.addEventListener('click', function () {
+              var oIdx = parseInt(this.getAttribute('data-oct'), 10);
+              var bIdx = parseInt(this.getAttribute('data-bit'), 10);
+              octets[oIdx] ^= (1 << (7 - bIdx));
+              renderIPv4Editor();
+            });
+            bitGrid.appendChild(btn);
+          }
+
+          box.appendChild(bitGrid);
+          container.appendChild(box);
+        }
+
+        var decOut = document.getElementById('ipv4-dec-out');
+        var hexOut = document.getElementById('ipv4-hex-out');
+        var clsOut = document.getElementById('ipv4-class-out');
+        if (decOut) decOut.textContent = octets.join('.');
+        if (hexOut) {
+          hexOut.textContent = '0x' + octets.map(function (v) {
+            return v.toString(16).toUpperCase().padStart(2, '0');
+          }).join('');
+        }
+        if (clsOut) clsOut.textContent = classifyIPv4(octets);
+      }
+
+      var v4Presets = document.querySelectorAll('.ipv4-preset-btn');
+      for (var p = 0; p < v4Presets.length; p++) {
+        v4Presets[p].addEventListener('click', function () {
+          var parts = this.getAttribute('data-ip').split('.').map(Number);
+          if (parts.length === 4) {
+            octets = parts;
+            renderIPv4Editor();
+          }
+        });
+      }
+
+      // IPv6 RFC 5952 Compressor & Expander
+      function parseAndCompressIPv6(rawStr) {
+        var msgBox = document.getElementById('ipv6-validation-msg');
+        var clean = rawStr.trim().toLowerCase();
+
+        try {
+          if (!clean) throw new Error('Veuillez saisir une adresse IPv6.');
+          var doubleColons = clean.match(/::/g);
+          if (doubleColons && doubleColons.length > 1) {
+            throw new Error("Une adresse IPv6 ne peut contenir qu'une seule séquence '::'.");
+          }
+
+          var groups = [];
+          if (clean.indexOf('::') !== -1) {
+            var halves = clean.split('::');
+            var left = halves[0] ? halves[0].split(':') : [];
+            var right = halves[1] ? halves[1].split(':') : [];
+            var missing = 8 - (left.length + right.length);
+            if (missing < 1) throw new Error('Trop de groupes hexadécimaux autour de "::".');
+            groups = left.concat(Array(missing).fill('0'), right);
+          } else {
+            groups = clean.split(':');
+          }
+
+          if (groups.length !== 8) {
+            throw new Error('Une adresse IPv6 complète comporte exactement 8 hextets (128 bits).');
+          }
+
+          var hexRegex = /^[0-9a-f]{1,4}$/;
+          var expanded = groups.map(function (g) {
+            if (!hexRegex.test(g)) throw new Error('Hextet hexadécimal invalide : "' + g + '"');
+            return g.padStart(4, '0');
+          });
+
+          var trimmed = expanded.map(function (g) {
+            return g.replace(/^0+/, '') || '0';
+          });
+
+          // RFC 5952: longest run of >= 2 consecutive '0' hextets
+          var bestStart = -1, bestLen = 0, curStart = -1, curLen = 0;
+          for (var i = 0; i < 8; i++) {
+            if (trimmed[i] === '0') {
+              if (curStart === -1) curStart = i;
+              curLen++;
+              if (curLen > bestLen) {
+                bestLen = curLen;
+                bestStart = curStart;
+              }
+            } else {
+              curStart = -1;
+              curLen = 0;
+            }
+          }
+
+          var compressed = '';
+          if (bestLen >= 2) {
+            var lStr = trimmed.slice(0, bestStart).join(':');
+            var rStr = trimmed.slice(bestStart + bestLen).join(':');
+            compressed = lStr + '::' + rStr;
+          } else {
+            compressed = trimmed.join(':');
+          }
+
+          if (msgBox) msgBox.style.display = 'none';
+          var expEl = document.getElementById('ipv6-expanded-out');
+          var cmpEl = document.getElementById('ipv6-compressed-out');
+          var pfxEl = document.getElementById('v6-part-prefix');
+          var subEl = document.getElementById('v6-part-subnet');
+          var iidEl = document.getElementById('v6-part-iid');
+
+          if (expEl) expEl.textContent = expanded.join(':');
+          if (cmpEl) cmpEl.textContent = compressed;
+          if (pfxEl) pfxEl.textContent = expanded.slice(0, 3).join(':');
+          if (subEl) subEl.textContent = expanded[3];
+          if (iidEl) iidEl.textContent = expanded.slice(4, 8).join(':');
+        } catch (err) {
+          if (msgBox) {
+            msgBox.textContent = err.message;
+            msgBox.style.display = 'block';
+          }
+        }
+      }
+
+      var ipv6Input = document.getElementById('ipv6-raw-input');
+      if (ipv6Input) {
+        ipv6Input.addEventListener('input', function () {
+          parseAndCompressIPv6(this.value);
+        });
+      }
+
+      var v6Presets = document.querySelectorAll('.ipv6-preset-btn');
+      for (var q = 0; q < v6Presets.length; q++) {
+        v6Presets[q].addEventListener('click', function () {
+          var val = this.getAttribute('data-v6');
+          if (ipv6Input) {
+            ipv6Input.value = val;
+            parseAndCompressIPv6(val);
+          }
+        });
+      }
+
+      // Header cells click info
+      var hdrCells = document.querySelectorAll('.hdr-cell');
+      var hdrBanner = document.getElementById('header-info-banner');
+      for (var h = 0; h < hdrCells.length; h++) {
+        hdrCells[h].addEventListener('click', function () {
+          var info = this.getAttribute('data-info');
+          if (hdrBanner && info) {
+            hdrBanner.innerHTML = '<strong class="text-emerald">Inspection du champ :</strong> ' + info;
+          }
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         E. CHAPITRE 03 : CALCULATEUR CIDR & ALLOCATEUR VLSM
+         ----------------------------------------------------------------------- */
+      function intToIpStr(num) {
+        return [
+          (num >>> 24) & 255,
+          (num >>> 16) & 255,
+          (num >>> 8) & 255,
+          num & 255
+        ].join('.');
+      }
+
+      function computeCidrSubnet() {
+        var ipInp = document.getElementById('cidr-ip-input');
+        var slider = document.getElementById('cidr-prefix-slider');
+        var errBox = document.getElementById('cidr-error-box');
+        if (!ipInp || !slider) return;
+
+        var parts = ipInp.value.trim().split('.');
+        var prefix = parseInt(slider.value, 10);
+
+        if (parts.length !== 4 || parts.some(function (x) { return x === '' || isNaN(x) || Number(x) < 0 || Number(x) > 255; })) {
+          if (errBox) {
+            errBox.textContent = 'Adresse IPv4 invalide (ex: 172.16.45.130).';
+            errBox.style.display = 'block';
+          }
+          return;
+        }
+        if (errBox) errBox.style.display = 'none';
+
+        var ipInt = ((Number(parts[0]) << 24) | (Number(parts[1]) << 16) | (Number(parts[2]) << 8) | Number(parts[3])) >>> 0;
+        var maskInt = (prefix === 0 ? 0 : (~0 << (32 - prefix))) >>> 0;
+        var wildcardInt = (~maskInt) >>> 0;
+        var netInt = (ipInt & maskInt) >>> 0;
+        var bcastInt = (netInt | wildcardInt) >>> 0;
+        var hostBits = 32 - prefix;
+        var usable = Math.pow(2, hostBits) - 2;
+
+        document.getElementById('cidr-mask-label').textContent = '/' + prefix + ' (' + intToIpStr(maskInt) + ')';
+        document.getElementById('cidr-net-bits').textContent = prefix;
+        document.getElementById('cidr-host-bits').textContent = hostBits;
+        document.getElementById('cidr-res-net').textContent = intToIpStr(netInt);
+        document.getElementById('cidr-res-bcast').textContent = intToIpStr(bcastInt);
+        document.getElementById('cidr-res-range').textContent = intToIpStr((netInt + 1) >>> 0) + ' → ' + intToIpStr((bcastInt - 1) >>> 0);
+        document.getElementById('cidr-res-hosts').textContent = usable.toLocaleString('fr-FR') + ' hôtes (' + intToIpStr(wildcardInt) + ')';
+
+        var ribbon = document.getElementById('cidr-ribbon-container');
+        if (ribbon) {
+          ribbon.innerHTML = '';
+          for (var bitIdx = 0; bitIdx < 32; bitIdx++) {
+            var isNetBit = bitIdx < prefix;
+            var cell = document.createElement('div');
+            cell.className = 'cidr-bit ' + (isNetBit ? 'net' : 'host') + ((bitIdx % 8 === 7 && bitIdx < 31) ? ' octet-gap' : '');
+            cell.textContent = isNetBit ? '1' : '0';
+            ribbon.appendChild(cell);
+          }
+        }
+      }
+
+      var cidrIpInput = document.getElementById('cidr-ip-input');
+      var cidrSlider = document.getElementById('cidr-prefix-slider');
+      if (cidrIpInput) cidrIpInput.addEventListener('input', computeCidrSubnet);
+      if (cidrSlider) cidrSlider.addEventListener('input', computeCidrSubnet);
+
+      // VLSM Allocator
+      var vlsmColors = ['#06b6d4', '#8b5cf6', '#10b981', '#f59e0b', '#3b82f6', '#ec4899'];
+      var vlsmList = [
+        { name: 'Direction & Production', hosts: 50 },
+        { name: 'Équipe IT & DevOps', hosts: 25 },
+        { name: 'Service Commercial', hosts: 12 },
+        { name: 'Liaison WAN Routeur', hosts: 2 }
+      ];
+
+      function renderVlsmAllocator() {
+        var tbody = document.getElementById('vlsm-tbody');
+        var bar = document.getElementById('vlsm-bar');
+        var stats = document.getElementById('vlsm-stats-label');
+        if (!tbody || !bar) return;
+
+        var sorted = vlsmList.map(function (item, idx) {
+          return { name: item.name, hosts: item.hosts, idx: idx };
+        }).sort(function (a, b) {
+          return b.hosts - a.hosts;
+        });
+
+        tbody.innerHTML = '';
+        bar.innerHTML = '';
+        var offset = 0;
+
+        for (var i = 0; i < sorted.length; i++) {
+          var dept = sorted[i];
+          var hBits = Math.max(2, Math.ceil(Math.log2(dept.hosts + 2)));
+          var blockSize = Math.pow(2, hBits);
+          var prefix = 32 - hBits;
+          var wasted = (blockSize - 2) - dept.hosts;
+          var color = vlsmColors[i % vlsmColors.length];
+
+          var seg = document.createElement('div');
+          seg.className = 'vlsm-seg';
+          seg.style.width = ((blockSize / 256) * 100) + '%';
+          seg.style.backgroundColor = color;
+          seg.textContent = blockSize >= 16 ? ('/' + prefix) : '';
+          seg.title = dept.name + ' : 192.168.10.' + offset + '/' + prefix;
+          bar.appendChild(seg);
+
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td style="font-family:var(--font-sans); font-weight:600; color:#fff;"><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:' + color + '; margin-right:6px;"></span>' + dept.name + '</td>' +
+            '<td>' + dept.hosts + '</td>' +
+            '<td class="text-cyan"><strong>192.168.10.' + offset + '/' + prefix + '</strong></td>' +
+            '<td class="text-emerald">.' + (offset + 1) + ' → .' + (offset + blockSize - 2) + '</td>' +
+            '<td class="text-rose">.' + (offset + blockSize - 1) + '</td>' +
+            '<td class="text-amber">' + wasted + ' IP</td>' +
+            '<td><button class="btn vlsm-del-btn" data-idx="' + dept.idx + '" style="padding:2px 8px;">✕</button></td>';
+          tbody.appendChild(tr);
+
+          offset += blockSize;
+        }
+
+        var delBtns = document.querySelectorAll('.vlsm-del-btn');
+        for (var d = 0; d < delBtns.length; d++) {
+          delBtns[d].addEventListener('click', function () {
+            var removeIdx = parseInt(this.getAttribute('data-idx'), 10);
+            vlsmList.splice(removeIdx, 1);
+            var errEl = document.getElementById('vlsm-error-box');
+            if (errEl) errEl.style.display = 'none';
+            renderVlsmAllocator();
+          });
+        }
+
+        if (stats) {
+          var pctUsed = ((offset / 256) * 100).toFixed(1);
+          stats.textContent = 'Alloué : ' + offset + ' / 256 IP (' + pctUsed + '%) • Libre : ' + (256 - offset) + ' IP';
+        }
+      }
+
+      var vlsmAddBtn = document.getElementById('vlsm-add-btn');
+      if (vlsmAddBtn) {
+        vlsmAddBtn.addEventListener('click', function () {
+          var nameInp = document.getElementById('vlsm-name-input');
+          var hostsInp = document.getElementById('vlsm-hosts-input');
+          var errEl = document.getElementById('vlsm-error-box');
+          var dName = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : ('VLAN ' + (vlsmList.length + 1));
+          var dHosts = hostsInp ? parseInt(hostsInp.value, 10) : NaN;
+
+          if (isNaN(dHosts) || dHosts < 1 || dHosts > 126) {
+            if (errEl) {
+              errEl.textContent = "Saisissez un nombre d'hôtes valide entre 1 et 126.";
+              errEl.style.display = 'block';
+            }
+            return;
+          }
+
+          var nextList = vlsmList.concat([{ name: dName, hosts: dHosts }]);
+          var totalRequired = nextList.reduce(function (sum, item) {
+            var bits = Math.max(2, Math.ceil(Math.log2(item.hosts + 2)));
+            return sum + Math.pow(2, bits);
+          }, 0);
+
+          if (totalRequired > 256) {
+            if (errEl) {
+              errEl.textContent = 'Espace insuffisant sur le bloc /24 (' + totalRequired + ' adresses requises > 256).';
+              errEl.style.display = 'block';
+            }
+            return;
+          }
+
+          if (errEl) errEl.style.display = 'none';
+          vlsmList = nextList;
+          if (nameInp) nameInp.value = '';
+          if (hostsInp) hostsInp.value = '';
+          renderVlsmAllocator();
+        });
+      }
+
+      var vlsmResetBtn = document.getElementById('vlsm-reset-btn');
+      if (vlsmResetBtn) {
+        vlsmResetBtn.addEventListener('click', function () {
+          vlsmList = [
+            { name: 'Direction & Production', hosts: 50 },
+            { name: 'Équipe IT & DevOps', hosts: 25 },
+            { name: 'Service Commercial', hosts: 12 },
+            { name: 'Liaison WAN Routeur', hosts: 2 }
+          ];
+          var errEl = document.getElementById('vlsm-error-box');
+          if (errEl) errEl.style.display = 'none';
+          renderVlsmAllocator();
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         F. CHAPITRE 04 : ANIMATION SLAAC ÉTAPE PAR ÉTAPE (5 ÉTAPES)
+         ----------------------------------------------------------------------- */
+      var slaacStep = 0;
+      var slaacStages = [
+        {
+          arrow: "Étape 1/5 : Génération de l'adresse Link-Local (fe80::/64)",
+          pill: "fe80::21a:2bff:fe3c:4d5e",
+          pct: "20%",
+          desc: "<strong>1. Adresse Link-Local automatique :</strong> L'interface combine le préfixe <code class='text-cyan'>fe80::/64</code> avec son identifiant d'interface (EUI-64 ou aléatoire) pour communiquer sur le lien local."
+        },
+        {
+          arrow: "Étape 2/5 : Hôte → Routeur : Router Solicitation (RS • ICMPv6 Type 133)",
+          pill: "Multicast ff02::2 (Tous les routeurs)",
+          pct: "40%",
+          desc: "<strong>2. Sollicitation de Routeur (RS) :</strong> L'hôte envoie un message ICMPv6 RS vers l'adresse multicast <code class='text-violet'>ff02::2</code> afin d'obtenir immédiatement les paramètres réseau."
+        },
+        {
+          arrow: "Étape 3/5 : Routeur → Hôte : Router Advertisement (RA • ICMPv6 Type 134)",
+          pill: "Préfixe annoncé : 2001:db8:1::/64",
+          pct: "60%",
+          desc: "<strong>3. Annonce de Routeur (RA) :</strong> Le routeur répond avec le préfixe réseau global <code class='text-emerald'>2001:db8:1::/64</code>, la passerelle par défaut et les serveurs DNS (RDNSS)."
+        },
+        {
+          arrow: "Étape 4/5 : DAD (Duplicate Address Detection • ICMPv6 Type 135)",
+          pill: "Vérification d'unicité sur le LAN",
+          pct: "80%",
+          desc: "<strong>4. Détection de Duplication (DAD) :</strong> Avant d'activer l'adresse, l'hôte envoie un <em>Neighbor Solicitation</em> pour s'assurer qu'aucune autre machine n'utilise la même adresse."
+        },
+        {
+          arrow: "Étape 5/5 : Adresse Global Unicast Active & Routable !",
+          pill: "2001:db8:1::21a:2bff:fe3c:4d5e/64",
+          pct: "100%",
+          desc: "<strong>5. Connectivité Internet opérationnelle :</strong> L'adresse globale IPv6 est validée et active sans aucune intervention d'un serveur DHCP."
+        }
+      ];
+
+      function renderSlaacStage() {
+        var st = slaacStages[slaacStep];
+        var lbl = document.getElementById('slaac-arrow-label');
+        var bar = document.getElementById('slaac-progress-bar');
+        var pill = document.getElementById('slaac-packet-pill');
+        var exp = document.getElementById('slaac-explanation');
+        if (lbl) lbl.textContent = st.arrow;
+        if (bar) bar.style.width = st.pct;
+        if (pill) pill.textContent = st.pill;
+        if (exp) exp.innerHTML = st.desc;
+      }
+
+      var slaacPrev = document.getElementById('slaac-prev-btn');
+      var slaacNext = document.getElementById('slaac-next-btn');
+      if (slaacPrev) {
+        slaacPrev.addEventListener('click', function () {
+          slaacStep = (slaacStep - 1 + slaacStages.length) % slaacStages.length;
+          renderSlaacStage();
+        });
+      }
+      if (slaacNext) {
+        slaacNext.addEventListener('click', function () {
+          slaacStep = (slaacStep + 1) % slaacStages.length;
+          renderSlaacStage();
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         G. CHAPITRE 05 : MÉCANISMES DE TRANSITION (CANVAS + WIRESHARK + CLI)
+         ----------------------------------------------------------------------- */
+      var activeMode = 'dualstack';
+      var packets = [];
+      var tCanvas = document.getElementById('transition-canvas');
+      var tCtx = tCanvas ? tCanvas.getContext('2d') : null;
+
+      function resizeTransitionCanvas() {
+        if (!tCanvas || !tCanvas.parentElement || !tCtx) return;
+        var rect = tCanvas.parentElement.getBoundingClientRect();
+        if (rect.width === 0) return;
+        var dpr = window.devicePixelRatio || 1;
+        tCanvas.width = rect.width * dpr;
+        tCanvas.height = rect.height * dpr;
+        tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      var modeTabs = document.querySelectorAll('.mode-tab');
+      for (var m = 0; m < modeTabs.length; m++) {
+        modeTabs[m].addEventListener('click', function () {
+          activeMode = this.getAttribute('data-mode');
+          packets = [];
+
+          for (var k = 0; k < modeTabs.length; k++) {
+            modeTabs[k].classList.remove('active-cyan', 'active-violet', 'active-emerald');
+          }
+
+          var titleEl = document.getElementById('sim-header-title');
+          var v4Btn = document.getElementById('send-pkt-v4-btn');
+
+          if (activeMode === 'dualstack') {
+            this.classList.add('active-cyan');
+            if (titleEl) titleEl.textContent = 'Simulation : Architecture Dual-Stack (Double Pile)';
+            if (v4Btn) v4Btn.style.display = 'inline-flex';
+          } else if (activeMode === 'tunneling') {
+            this.classList.add('active-violet');
+            if (titleEl) titleEl.textContent = 'Simulation : Tunneling 6in4 (Encapsulation IPv6 dans IPv4)';
+            if (v4Btn) v4Btn.style.display = 'none';
+          } else {
+            this.classList.add('active-emerald');
+            if (titleEl) titleEl.textContent = 'Simulation : Traduction d\'en-tête NAT64 / DNS64';
+            if (v4Btn) v4Btn.style.display = 'none';
+          }
+        });
+      }
+
+      var sendV6Btn = document.getElementById('send-pkt-v6-btn');
+      var sendV4Btn = document.getElementById('send-pkt-v4-btn');
+      if (sendV6Btn) {
+        sendV6Btn.addEventListener('click', function () {
+          packets.push({ proto: 'ipv6', t: 0 });
+        });
+      }
+      if (sendV4Btn) {
+        sendV4Btn.addEventListener('click', function () {
+          packets.push({ proto: 'ipv4', t: 0 });
+        });
+      }
+
+      function drawSimNode(ctx, x, y, label, sub, color) {
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(x, y, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(label, x, y + 35);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px monospace';
+        ctx.fillText(sub, x, y + 48);
+        ctx.textAlign = 'left';
+      }
+
+      function renderTransitionFrame() {
+        if (tCanvas && tCtx) {
+          var dpr = window.devicePixelRatio || 1;
+          var w = tCanvas.width / dpr;
+          var h = tCanvas.height / dpr;
+
+          if (w > 0 && h > 0) {
+            tCtx.clearRect(0, 0, w, h);
+            var yMid = h * 0.52;
+            var x1 = w * 0.12;
+            var x2 = w * 0.37;
+            var x3 = w * 0.63;
+            var x4 = w * 0.88;
+
+            // Core Zone Highlight
+            tCtx.save();
+            tCtx.setLineDash([5, 5]);
+            tCtx.lineWidth = 1;
+            if (activeMode === 'tunneling') {
+              tCtx.fillStyle = 'rgba(139, 92, 246, 0.08)';
+              tCtx.strokeStyle = '#8b5cf6';
+              tCtx.strokeRect(w * 0.30, h * 0.14, w * 0.40, h * 0.72);
+              tCtx.fillRect(w * 0.30, h * 0.14, w * 0.40, h * 0.72);
+              tCtx.fillStyle = '#c4b5fd';
+              tCtx.font = 'bold 10px monospace';
+              tCtx.fillText('CŒUR DE RÉSEAU IPv4-ONLY (TUNNEL 6in4)', w * 0.32, h * 0.22);
+            } else if (activeMode === 'nat64') {
+              tCtx.fillStyle = 'rgba(16, 185, 129, 0.07)';
+              tCtx.strokeStyle = '#10b981';
+              tCtx.strokeRect(w * 0.04, h * 0.14, w * 0.44, h * 0.72);
+              tCtx.fillStyle = '#6ee7b7';
+              tCtx.font = 'bold 10px monospace';
+              tCtx.fillText('DOMAINE CLIENT IPv6-ONLY', w * 0.06, h * 0.22);
+
+              tCtx.strokeStyle = '#06b6d4';
+              tCtx.strokeRect(w * 0.52, h * 0.14, w * 0.44, h * 0.72);
+              tCtx.fillStyle = '#67e8f9';
+              tCtx.fillText('DOMAINE SERVEUR IPv4-ONLY', w * 0.54, h * 0.22);
+            }
+            tCtx.restore();
+
+            // Main Link
+            tCtx.strokeStyle = '#334155';
+            tCtx.lineWidth = 3;
+            tCtx.beginPath();
+            tCtx.moveTo(x1, yMid);
+            tCtx.lineTo(x4, yMid);
+            tCtx.stroke();
+
+            // Nodes
+            if (activeMode === 'dualstack') {
+              drawSimNode(tCtx, x1, yMid, 'Source Dual-Stack', 'IPv4 + IPv6', '#06b6d4');
+              drawSimNode(tCtx, x2, yMid, 'R1 (Edge)', 'Double Pile', '#8b5cf6');
+              drawSimNode(tCtx, x3, yMid, 'R2 (Edge)', 'Double Pile', '#8b5cf6');
+              drawSimNode(tCtx, x4, yMid, 'Destination', 'IPv4 + IPv6', '#10b981');
+            } else if (activeMode === 'tunneling') {
+              drawSimNode(tCtx, x1, yMid, 'Hôte IPv6 A', '2001:db8:1::10', '#10b981');
+              drawSimNode(tCtx, x2, yMid, 'R1 (Entrée)', 'Encapsule 6in4', '#8b5cf6');
+              drawSimNode(tCtx, x3, yMid, 'R2 (Sortie)', 'Désencapsule', '#8b5cf6');
+              drawSimNode(tCtx, x4, yMid, 'Hôte IPv6 B', '2001:db8:2::20', '#10b981');
+            } else {
+              drawSimNode(tCtx, x1, yMid, 'Client IPv6-Only', '2001:db8::5', '#10b981');
+              drawSimNode(tCtx, (x2 + x3) / 2, yMid, 'Passerelle NAT64', 'Traduit v6 ↔ v4', '#f59e0b');
+              drawSimNode(tCtx, x4, yMid, 'Serveur IPv4', '198.51.100.12', '#06b6d4');
+            }
+
+            // Animate Packets & Update Wireshark Dump
+            var wsDump = document.getElementById('ws-frame-dump');
+            var wsBadge = document.getElementById('ws-ethertype-badge');
+
+            for (var p = packets.length - 1; p >= 0; p--) {
+              var pkt = packets[p];
+              pkt.t += 0.0055;
+              if (pkt.t >= 1) {
+                packets.splice(p, 1);
+                continue;
+              }
+
+              var px = x1 + (x4 - x1) * pkt.t;
+              var label = 'IPv6';
+              var pillColor = '#10b981';
+
+              if (activeMode === 'dualstack') {
+                if (pkt.proto === 'ipv4') {
+                  label = 'IPv4';
+                  pillColor = '#06b6d4';
+                  if (wsBadge) wsBadge.textContent = 'EtherType: 0x0800 (IPv4)';
+                  if (wsDump) wsDump.textContent = 'Frame 1: 74 bytes | Ethernet II (0x0800)\nInternet Protocol Version 4, Src: 192.168.1.10, Dst: 93.184.216.34\n  Header Length: 20 bytes | TTL: 64 | Protocol: TCP (6) | Header Checksum: 0x4A2F';
+                } else {
+                  if (wsBadge) wsBadge.textContent = 'EtherType: 0x86DD (IPv6)';
+                  if (wsDump) wsDump.textContent = 'Frame 1: 94 bytes | Ethernet II (0x86DD)\nInternet Protocol Version 6, Src: 2001:db8:1::10, Dst: 2001:db8:web::80\n  Header Length: 40 bytes (Fixe) | Flow Label: 0x1A4F0 | Next Header: TCP (6) | Hop Limit: 64';
+                }
+              } else if (activeMode === 'tunneling') {
+                if (pkt.t > 0.33 && pkt.t < 0.67) {
+                  label = 'IPv4 [IPv6]';
+                  pillColor = '#8b5cf6';
+                  if (wsBadge) wsBadge.textContent = 'Tunnel 6in4 • IPv4 Protocol: 41';
+                  if (wsDump) wsDump.textContent = 'Frame 2: 114 bytes | DANS LE TUNNEL IPv4-ONLY (Encapsulation 6in4)\n[+] Outer IPv4 Header: Src 203.0.113.1 -> Dst 198.51.100.2 | Protocol: 41 (IPv6-in-IPv4)\n    [+] Inner IPv6 Header: Src 2001:db8:1::10 -> Dst 2001:db8:2::20 | Payload: TCP/HTTP';
+                } else {
+                  label = 'IPv6 Natif';
+                  pillColor = '#10b981';
+                  if (wsBadge) wsBadge.textContent = 'EtherType: 0x86DD (IPv6 Natif)';
+                  if (wsDump) wsDump.textContent = 'Frame 1: 94 bytes | SITE LOCAL IPv6 NATIF (Hors Tunnel)\nInternet Protocol Version 6, Src: 2001:db8:1::10, Dst: 2001:db8:2::20 | Hop Limit: 63';
+                }
+              } else if (activeMode === 'nat64') {
+                if (pkt.t < 0.5) {
+                  label = 'IPv6 (64:ff9b::)';
+                  pillColor = '#10b981';
+                  if (wsBadge) wsBadge.textContent = 'Client IPv6 → Passerelle NAT64';
+                  if (wsDump) wsDump.textContent = 'Frame 1: 94 bytes | AVANT TRADUCTION NAT64\nInternet Protocol Version 6, Src: 2001:db8::5, Dst: 64:ff9b::198.51.100.12\n  Adresse IPv4 cible encapsulée dans les 32 derniers bits grâce à DNS64.';
+                } else {
+                  label = 'IPv4 Traduit';
+                  pillColor = '#06b6d4';
+                  if (wsBadge) wsBadge.textContent = 'Passerelle NAT64 → Serveur IPv4';
+                  if (wsDump) wsDump.textContent = 'Frame 2: 74 bytes | APRÈS TRADUCTION NAT64 (RFC 6146)\nInternet Protocol Version 4, Src: 203.0.113.50 (Pool NAT64), Dst: 198.51.100.12\n  En-tête IPv6 (40B) traduit dynamiquement en en-tête IPv4 (20B).';
+                }
+              }
+
+              tCtx.fillStyle = pillColor;
+              tCtx.beginPath();
+              tCtx.fillRect(px - 38, yMid - 38, 76, 20);
+
+              tCtx.fillStyle = '#050810';
+              tCtx.font = 'bold 10px monospace';
+              tCtx.textAlign = 'center';
+              tCtx.fillText(label, px, yMid - 25);
+              tCtx.textAlign = 'left';
+            }
+          }
+        }
+        requestAnimationFrame(renderTransitionFrame);
+      }
+
+      // Cisco IOS / Linux CLI Simulator
+      var cliOutputs = {
+        'show ipv6 interface brief':
+          'GigabitEthernet0/0         [up/up]\n    FE80::20C:29FF:FE3A:1101\n    2001:DB8:ACAD:1::1\nGigabitEthernet0/1         [up/up]\n    FE80::20C:29FF:FE3A:1102\n    2001:DB8:ACAD:2::1\nTunnel0                    [up/up]\n    FE80::C000:201\n    2001:DB8:1::1',
+        'show tunnel 0':
+          'Interface Tunnel0 is up, line protocol is up\n  Tunnel source 203.0.113.1 (GigabitEthernet0/1), destination 198.51.100.2\n  Tunnel protocol/transport IPv6/IP (Protocol 41)\n  Tunnel TTL 255, Fast tunneling enabled',
+        'show ipv6 route':
+          'IPv6 Routing Table - default - 4 entries\nC   2001:DB8:ACAD:1::/64 [0/0]\n     via GigabitEthernet0/0, directly connected\nS   2001:DB8:2::/64 [1/0]\n     via Tunnel0\nS   ::/0 [1/0]\n     via 2001:DB8:ACAD:1::FF',
+        'ping 2001:db8::2':
+          'Type escape sequence to abort.\nSending 5, 100-byte ICMPv6 Echos to 2001:DB8::2, timeout is 2 seconds:\n!!!!!\nSuccess rate is 100 percent (5/5), round-trip min/avg/max = 3/5/7 ms'
+      };
+
+      function executeCli(rawCmd) {
+        var hist = document.getElementById('cli-history');
+        if (!hist) return;
+        var cmd = rawCmd.trim().toLowerCase();
+        if (!cmd) return;
+
+        if (cmd === 'clear') {
+          hist.innerHTML = '<div style="color:var(--text-muted);">Console effacée.</div>';
+          return;
+        }
+
+        var line1 = document.createElement('div');
+        line1.innerHTML = '<span class="text-cyan">Router-NOC#</span> <strong>' + rawCmd + '</strong>';
+        hist.appendChild(line1);
+
+        var line2 = document.createElement('pre');
+        line2.style.cssText = 'color:#cbd5e1; white-space:pre-wrap; padding-left:10px; border-left:2px solid #334155;';
+        line2.textContent = cliOutputs[cmd] || "% Commande inconnue. Essayez : 'show ipv6 interface brief', 'show tunnel 0', 'show ipv6 route', 'ping 2001:db8::2' ou 'clear'.";
+        hist.appendChild(line2);
+        hist.scrollTop = hist.scrollHeight;
+      }
+
+      var cliQuickBtns = document.querySelectorAll('.cli-quick-btn');
+      for (var c = 0; c < cliQuickBtns.length; c++) {
+        cliQuickBtns[c].addEventListener('click', function () {
+          executeCli(this.getAttribute('data-cmd'));
+        });
+      }
+
+      var cliInput = document.getElementById('cli-cmd-input');
+      var cliExecBtn = document.getElementById('cli-exec-btn');
+      if (cliExecBtn && cliInput) {
+        cliExecBtn.addEventListener('click', function () {
+          executeCli(cliInput.value);
+          cliInput.value = '';
+        });
+        cliInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            executeCli(cliInput.value);
+            cliInput.value = '';
+          }
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         H. CHAPITRE 06 : AUDIT DE MATURITÉ IPv6 DE L'ORGANISATION
+         ----------------------------------------------------------------------- */
+      function updateMaturityAudit() {
+        var chks = document.querySelectorAll('.audit-chk');
+        var scoreEl = document.getElementById('maturity-score-val');
+        var recEl = document.getElementById('maturity-recommendation');
+        if (!chks.length) return;
+
+        var checked = 0;
+        for (var i = 0; i < chks.length; i++) {
+          if (chks[i].checked) checked++;
+        }
+        var pct = Math.round((checked / chks.length) * 100);
+        if (scoreEl) scoreEl.textContent = pct + ' %';
+
+        if (recEl) {
+          if (pct <= 20) {
+            recEl.style.borderColor = 'rgba(244,63,94,0.45)';
+            recEl.style.color = 'var(--rose-light)';
+            recEl.innerHTML = '<strong>Niveau Critique (' + pct + ' %) :</strong> Aucune visibilité IPv6. Risque élevé de trafic <em>Shadow IPv6</em> non filtré. Commencez par demander un préfixe /48 et auditer le parc.';
+          } else if (pct <= 60) {
+            recEl.style.borderColor = 'rgba(245,158,11,0.45)';
+            recEl.style.color = 'var(--amber-light)';
+            recEl.innerHTML = '<strong>Phase Intermédiaire (' + pct + ' %) :</strong> Préparation en cours. Priorité : mettre à niveau les règles pare-feu (parité IPv4/IPv6) et activer RA-Guard avant la généralisation Dual-Stack.';
+          } else {
+            recEl.style.borderColor = 'rgba(16,185,129,0.45)';
+            recEl.style.color = 'var(--emerald-light)';
+            recEl.innerHTML = '<strong>Maturité Avancée (' + pct + ' %) :</strong> Infrastructure prête pour l\'avenir ! L\'organisation peut basculer ses réseaux internes en IPv6-Only avec passerelle NAT64/DNS64.';
+          }
+        }
+      }
+
+      var auditChks = document.querySelectorAll('.audit-chk');
+      for (var a = 0; a < auditChks.length; a++) {
+        auditChks[a].addEventListener('change', updateMaturityAudit);
+      }
+
+      /* -----------------------------------------------------------------------
+         I. CHAPITRE 07 : DÉFI SOUTENANCE & QUESTIONS PIÈGES DU JURY
+         ----------------------------------------------------------------------- */
+      var juryQuizData = [
+        {
+          question: "1. Pourquoi IPv6 a-t-il supprimé les adresses de diffusion (Broadcast) présentes en IPv4 ?",
+          options: [
+            "Parce que le Broadcast interrompt le CPU de tous les hôtes du LAN ; IPv6 le remplace par du Multicast ciblé et de l'Anycast.",
+            "Parce que les commutateurs Ethernet modernes ne supportent pas le Broadcast.",
+            "Parce que le Broadcast est réservé uniquement au protocole DHCPv6."
+          ],
+          correct: 0,
+          justification: "En IPv4, chaque requête ARP Broadcast réveille toutes les cartes réseau du sous-réseau. IPv6 utilise des groupes Multicast sollicités beaucoup plus performants."
+        },
+        {
+          question: "2. Dans une architecture IPv6-only avec NAT64, quel est le rôle indispensable de DNS64 ?",
+          options: [
+            "Chiffrer les requêtes DNS avec IPsec.",
+            "Synthétiser un enregistrement AAAA artificiel (préfixe 64:ff9b::/96 + IPv4 cible) lorsqu'un domaine n'a qu'un enregistrement A.",
+            "Attribuer une adresse IPv4 privée au client IPv6."
+          ],
+          correct: 1,
+          justification: "Sans DNS64, le client IPv6-only ne recevrait aucune adresse de destination pour un serveur IPv4-only et ne pourrait pas router le paquet vers la passerelle NAT64."
+        },
+        {
+          question: "3. Qu'appelle-t-on le risque « Shadow IPv6 » lors d'une migration en entreprise ?",
+          options: [
+            "IPv6 est activé par défaut sur les OS modernes ; si le pare-feu ne filtre que l'IPv4, le trafic IPv6 traverse le réseau sans contrôle.",
+            "La perte aléatoire de paquets dans un tunnel 6in4.",
+            "L'expiration automatique des adresses Link-Local toutes les 5 minutes."
+          ],
+          correct: 0,
+          justification: "La parité des politiques de sécurité (ACL/Firewall) entre IPv4 et IPv6 et l'activation de RA-Guard sont indispensables pour éviter cette faille classique."
+        },
+        {
+          question: "4. Qui effectue la fragmentation lorsqu'un paquet IPv6 dépasse le MTU d'un lien ?",
+          options: [
+            "Chaque routeur intermédiaire sur le chemin.",
+            "Uniquement l'hôte source (grâce au Path MTU Discovery), jamais les routeurs intermédiaires.",
+            "Le serveur DNS64."
+          ],
+          correct: 1,
+          justification: "En supprimant la fragmentation au niveau des routeurs intermédiaires, IPv6 accélère considérablement le routage matériel."
+        },
+        {
+          question: "5. Quelle est l'avantage principal de SLAAC (Stateless Address Autoconfiguration) ?",
+          options: [
+            "Permettre à un hôte de configurer automatiquement son adresse IPv6 globale à partir du préfixe annoncé par le routeur (RA), sans serveur DHCP.",
+            "Remplacer le protocole TCP par UDP.",
+            "Compresser automatiquement les fichiers transmis sur le réseau."
+          ],
+          correct: 0,
+          justification: "SLAAC simplifie considérablement le déploiement massif de terminaux mobiles et d'objets connectés (IoT)."
+        }
+      ];
+
+      var userQuizChoices = Array(juryQuizData.length).fill(null);
+
+      function renderJuryQuiz() {
+        var list = document.getElementById('jury-quiz-list');
+        var scoreTxt = document.getElementById('jury-score-text');
+        if (!list) return;
+
+        list.innerHTML = '';
+        var score = 0;
+
+        for (var q = 0; q < juryQuizData.length; q++) {
+          var item = juryQuizData[q];
+          var chosen = userQuizChoices[q];
+          if (chosen === item.correct) score++;
+
+          var card = document.createElement('div');
+          card.className = 'card';
+
+          var title = document.createElement('h3');
+          title.className = 'card-title';
+          title.style.marginBottom = '12px';
+          title.textContent = item.question;
+          card.appendChild(title);
+
+          for (var o = 0; o < item.options.length; o++) {
+            var optBtn = document.createElement('button');
+            optBtn.type = 'button';
+            optBtn.className = 'quiz-option';
+            if (chosen !== null) {
+              if (o === item.correct) optBtn.classList.add('correct');
+              else if (o === chosen) optBtn.classList.add('wrong');
+            }
+            optBtn.setAttribute('data-q', q);
+            optBtn.setAttribute('data-o', o);
+            optBtn.innerHTML = '<span class="badge badge-cyan">' + String.fromCharCode(65 + o) + '</span><span>' + item.options[o] + '</span>';
+            optBtn.addEventListener('click', function () {
+              var qIdx = parseInt(this.getAttribute('data-q'), 10);
+              var oIdx = parseInt(this.getAttribute('data-o'), 10);
+              if (userQuizChoices[qIdx] === null) {
+                userQuizChoices[qIdx] = oIdx;
+                renderJuryQuiz();
+              }
+            });
+            card.appendChild(optBtn);
+          }
+
+          if (chosen !== null) {
+            var expBox = document.createElement('div');
+            expBox.className = 'sub-box';
+            expBox.style.cssText = 'margin-top:10px; border-color:rgba(139,92,246,0.45); font-size:13px; color:var(--violet-light);';
+            expBox.innerHTML = '<strong>Réponse attendue par le jury :</strong> ' + item.justification;
+            card.appendChild(expBox);
+          }
+
+          list.appendChild(card);
+        }
+
+        if (scoreTxt) scoreTxt.textContent = score + ' / ' + juryQuizData.length;
+      }
+
+      /* -----------------------------------------------------------------------
+         INITIALISATION DE TOUS LES MODULES AU CHARGEMENT
+         ----------------------------------------------------------------------- */
+      window.addEventListener('resize', function () {
+        if (currentChapter === 4) resizeTransitionCanvas();
+      });
+
+      goToChapter(0);
+      renderIPv4Editor();
+      parseAndCompressIPv6('2001:0db8:0000:0000:0000:ff00:0042:8329');
+      computeCidrSubnet();
+      renderVlsmAllocator();
+      renderSlaacStage();
+      updateMaturityAudit();
+      renderJuryQuiz();
+      resizeTransitionCanvas();
+      renderTransitionFrame();
+    });
+  </script>
+</body>
+</html>
